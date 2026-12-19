@@ -440,6 +440,37 @@
     renderPanel(activePanel);
   }
 // --------------------------------------------------
+// PORTAL LAYOUT HARDENING (fixes broken widths in Chrome/Vercel)
+// --------------------------------------------------
+(function applyPortalLayoutFixes() {
+  const style = document.createElement('style');
+  style.textContent = `
+    @media (min-width: 1024px) {
+      .app-shell.active { grid-template-columns: 272px minmax(0, 1fr) !important; }
+      .sidebar { position: sticky !important; width: auto !important; min-height: 100vh; }
+      .main { width: auto !important; }
+      .sidebar-overlay { display: none !important; }
+    }
+    @media (max-width: 1023px) {
+      .app-shell.active { grid-template-columns: minmax(0, 1fr) !important; }
+      .sidebar { position: fixed !important; width: min(320px, calc(100% - 24px)) !important; }
+      .main { width: 100% !important; }
+    }
+    .app-shell.active .main, .app-shell.active .sidebar { min-width: 0; }
+  `;
+  document.head.appendChild(style);
+
+  const shell = document.getElementById('app-shell');
+  const login = document.getElementById('login-screen');
+  function syncVisibility() {
+    if (!shell || !login) return;
+    login.style.display = shell.classList.contains('active') ? 'none' : '';
+  }
+  syncVisibility();
+  window.addEventListener('resize', syncVisibility);
+})();
+
+// --------------------------------------------------
 // RENDER DISPATCH
 // --------------------------------------------------
 function renderPanel(id) {
