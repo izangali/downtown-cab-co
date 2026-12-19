@@ -1,0 +1,2512 @@
+/**
+ * DOWN TOWN CAB CO - Portal App
+ * Handles auth, role-based panels, CRUD, analytics, and accounting.
+ */
+(() => {
+  'use strict';
+
+  // --------------------------------------------------
+  // UTILITIES
+  // --------------------------------------------------
+  const $ = (sel, ctx = document) => ctx.querySelector(sel);
+  const $$ = (sel, ctx = document) => Array.from(ctx.querySelectorAll(sel));
+  const uid = (p = 'id') => p + '_' + Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
+  const todayISO = () => new Date().toISOString().slice(0, 10);
+  const nowISO = () => new Date().toISOString();
+  const fmtDate = (iso) => {
+    if (!iso) return '—';
+    const d = new Date(iso.length === 10 ? iso + 'T00:00:00' : iso);
+    if (isNaN(d.getTime())) return iso;
+    return d.toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  };
+  const fmtDateTime = (iso) => {
+    if (!iso) return '—';
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return iso;
+    return d.toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  };
+  const fmtMoney = (n) => {
+    const num = Number(n) || 0;
+    return num.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+  };
+  const escapeHTML = (str) => String(str ?? '')
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  const initials = (name) => {
+    const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+    if (!parts.length) return 'DT';
+    return ((parts[0][0] || '') + (parts[1] ? parts[1][0] : (parts[0][1] || ''))).toUpperCase();
+  };
+  const monthKey = (iso) => (iso || todayISO()).slice(0, 7);
+  const thisMonth = () => todayISO().slice(0, 7);
+  const relativeDay = (iso) => {
+    const d = iso ? iso.slice(0, 10) : '';
+    const t = todayISO();
+    if (d === t) return 'Hoy';
+    const y = new Date(); y.setDate(y.getDate() - 1);
+    if (d === y.toISOString().slice(0, 10)) return 'Ayer';
+    return fmtDate(iso);
+  };
+  const shortDate = (iso) => {
+    const d = new Date((iso || '').length === 10 ? iso + 'T00:00:00' : iso);
+    if (isNaN(d.getTime())) return iso;
+    return d.toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit' });
+  };
+  const debounce = (fn, ms = 250) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
+
+  function toast(msg, type = '') {
+    const wrap = $('#toast-wrap');
+    const el = document.createElement('div');
+    el.className = 'toast ' + type;
+    el.textContent = msg;
+    wrap.appendChild(el);
+    setTimeout(() => el.remove(), 3000);
+  }
+
+  // --------------------------------------------------
+  // STORE
+  // --------------------------------------------------
+  const STORE_KEY = 'dtc_data';
+  const SESSION_KEY = 'dtc_session';
+
+  function defaultData() {
+    const now = nowISO();
+    const t = todayISO();
+    const d = (n) => { const x = new Date(); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); };
+    return {
+      users: [
+        { id: 'u_admin', username: 'admin', password: 'admin123', name: 'Frank Tower', dni: 'DT-0001', phone: '555-0001', email: 'frank.tower@downtowncab.co', role: 'admin', rank: 'CEO', photo: '', status: 'activo', joined: '2018-01-10', bio: 'CEO y fundador de Down Town Cab Co.' },
+        { id: 'u_rrhh', username: 'rrhh', password: 'rrhh123', name: 'Laura Méndez', dni: 'DT-0002', phone: '555-0002', email: 'laura.mendez@downtowncab.co', role: 'rrhh', rank: 'Jefa de RRHH', photo: '', status: 'activo', joined: '2020-03-15', bio: 'Responsable de recursos humanos.' },
+        { id: 'u_emp1', username: 'empleado', password: 'empleado123', name: 'Carlos Vega', dni: 'DT-0104', phone: '555-0104', email: 'carlos.vega@downtowncab.co', role: 'empleado', rank: 'Conductor Senior', photo: '', status: 'activo', joined: '2022-06-01', bio: 'Conductor con experiencia en rutas downtown.' },
+        { id: 'u_emp2', username: 'maria', password: 'maria123', name: 'María Rojas', dni: 'DT-0112', phone: '555-0112', email: 'maria.rojas@downtowncab.co', role: 'empleado', rank: 'Conductora', photo: '', status: 'activo', joined: '2023-02-20', bio: '' },
+        { id: 'u_emp3', username: 'javier', password: 'javier123', name: 'Javier Solís', dni: 'DT-0118', phone: '555-0118', email: 'javier.solis@downtowncab.co', role: 'empleado', rank: 'Conductor Junior', photo: '', status: 'activo', joined: '2024-11-05', bio: '' }
+      ],
+      activities: [
+        { id: uid('act'), userId: 'u_emp1', date: d(0), type: 'Traslado', origin: 'Downtown Central', destination: 'Aeropuerto', amount: 45, notes: 'Cliente corporativo', createdAt: now },
+        { id: uid('act'), userId: 'u_emp1', date: d(-1), type: 'Traslado', origin: 'Estación Norte', destination: 'Hotel Plaza', amount: 28, notes: '', createdAt: now },
+        { id: uid('act'), userId: 'u_emp1', date: d(-2), type: 'Recogida', origin: 'Barrio Alto', destination: 'Downtown Central', amount: 22, notes: '', createdAt: now },
+        { id: uid('act'), userId: 'u_emp2', date: d(0), type: 'Traslado', origin: 'Centro Comercial', destination: 'Residencias Sur', amount: 18, notes: '', createdAt: now },
+        { id: uid('act'), userId: 'u_emp2', date: d(-3), type: 'Traslado', origin: 'Ayuntamiento', destination: 'Puerto', amount: 32, notes: 'Servicio programado', createdAt: now },
+        { id: uid('act'), userId: 'u_emp3', date: d(-1), type: 'Recogida', origin: 'Hospital Central', destination: 'Barrio Norte', amount: 15, notes: '', createdAt: now }
+      ],
+      absences: [
+        { id: uid('abs'), userId: 'u_emp2', type: 'Vacaciones', from: d(10), to: d(15), reason: 'Vacaciones programadas', status: 'pendiente', createdAt: now, resolvedBy: '', resolvedAt: '' },
+        { id: uid('abs'), userId: 'u_emp1', type: 'Permiso', from: d(-10), to: d(-10), reason: 'Asunto personal', status: 'aprobada', createdAt: now, resolvedBy: 'Laura Méndez', resolvedAt: now }
+      ],
+      infractions: [
+        { id: uid('inf'), userId: 'u_emp3', type: 'Retraso', severity: 'leve', description: 'Llegada tarde al turno (15 min).', date: d(-6), createdBy: 'Laura Méndez' }
+      ],
+      bonuses: [
+        { id: uid('bon'), userId: 'u_emp1', amount: 150, reason: 'Mejor rendimiento semanal', week: weekLabel(new Date()), date: t, createdBy: 'Frank Tower' }
+      ],
+      announcements: [
+        { id: uid('ann'), title: 'Bienvenidos al nuevo portal interno', body: 'Ya está operativo el portal de empleados de Down Town Cab Co. Desde aquí podréis registrar actividades, solicitar ausencias y consultar comunicados oficiales. Cualquier incidencia, comunicadla a RRHH.', date: now, author: 'Frank Tower', audience: 'todos' },
+        { id: uid('ann'), title: 'Recordatorio: mantenimiento de vehículos', body: 'Recordamos a todos los conductores revisar el estado del vehículo asignado antes de iniciar el turno y reportar cualquier incidencia al departamento correspondiente.', date: now, author: 'Laura Méndez', audience: 'todos' }
+      ],
+      notifications: [
+        { id: uid('not'), userId: 'u_emp1', text: 'Bienvenido al portal de empleados de Down Town Cab Co.', date: now, read: false, type: 'info' },
+        { id: uid('not'), userId: 'u_emp2', text: 'Bienvenido al portal de empleados de Down Town Cab Co.', date: now, read: false, type: 'info' },
+        { id: uid('not'), userId: 'u_emp3', text: 'Bienvenido al portal de empleados de Down Town Cab Co.', date: now, read: false, type: 'info' },
+        { id: uid('not'), userId: 'u_rrhh', text: 'Tienes una solicitud de ausencia pendiente de revisar.', date: now, read: false, type: 'alert' },
+        { id: uid('not'), userId: 'u_admin', text: 'Portal configurado correctamente. Bienvenido, Frank.', date: now, read: false, type: 'info' }
+      ],
+      rankHistory: [
+        { id: uid('rk'), userId: 'u_emp1', from: 'Conductor', to: 'Conductor Senior', reason: 'Buen desempeño sostenido', date: '2024-05-01', by: 'Frank Tower' },
+        { id: uid('rk'), userId: 'u_rrhh', from: 'RRHH', to: 'Jefa de RRHH', reason: 'Nombramiento interno', date: '2023-01-15', by: 'Frank Tower' }
+      ],
+      observations: [
+        { id: uid('obs'), userId: 'u_emp3', text: 'En periodo de adaptación. Revisar rendimiento a final de mes.', date: d(-5), by: 'Laura Méndez', private: true }
+      ],
+      accounting: [
+        { id: uid('acc'), type: 'income', category: 'Servicios de taxi', amount: 1250, date: d(-2), description: 'Ingresos por servicios diarios', createdBy: 'Frank Tower' },
+        { id: uid('acc'), type: 'income', category: 'Servicios de taxi', amount: 980, date: d(-6), description: 'Ingresos por servicios diarios', createdBy: 'Frank Tower' },
+        { id: uid('acc'), type: 'income', category: 'Contratos', amount: 600, date: d(-12), description: 'Servicio corporativo programado', createdBy: 'Frank Tower' },
+        { id: uid('acc'), type: 'expense', category: 'Combustible', amount: 420, date: d(-3), description: 'Repostaje flota', createdBy: 'Frank Tower' },
+        { id: uid('acc'), type: 'expense', category: 'Mantenimiento', amount: 300, date: d(-9), description: 'Revisión vehículo DT-02', createdBy: 'Frank Tower' },
+        { id: uid('acc'), type: 'expense', category: 'Licencias', amount: 150, date: d(-15), description: 'Tasas administrativas', createdBy: 'Frank Tower' }
+      ],
+      categories: {
+        income: ['Servicios de taxi', 'Contratos', 'Bonos/Extras', 'Otros ingresos'],
+        expense: ['Combustible', 'Mantenimiento', 'Salarios', 'Licencias', 'Seguros', 'Otros gastos']
+      },
+      fleet: [
+        { id: uid('veh'), plate: 'DTC-001', model: 'Sedan Vapid Stanier', status: 'operativo', assignedTo: 'u_emp1', notes: 'Unidad principal' },
+        { id: uid('veh'), plate: 'DTC-002', model: 'Sedan Declasse Merit', status: 'operativo', assignedTo: 'u_emp2', notes: '' },
+        { id: uid('veh'), plate: 'DTC-003', model: 'SUV Albany Cavalcade', status: 'taller', assignedTo: 'u_emp3', notes: 'Revisión de frenos' }
+      ],
+      audit: [
+        { id: uid('aud'), date: now, user: 'Sistema', action: 'Inicialización', detail: 'Portal de Down Town Cab Co inicializado con datos de demostración.' }
+      ],
+      settings: {
+        companyName: 'Down Town Cab Co.',
+        ceo: 'Frank Tower',
+        discord: 'https://discord.gg/94UhgCf4y4',
+        currency: 'EUR'
+      }
+    };
+  }
+
+  function weekLabel(d) {
+    const date = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+    const dayNum = date.getUTCDay() || 7;
+    date.setUTCDate(date.getUTCDate() + 4 - dayNum);
+    const yearStart = new Date(Date.UTC(date.getUTCFullYear(), 0, 1));
+    const weekNo = Math.ceil((((date - yearStart) / 86400000) + 1) / 7);
+    return date.getUTCFullYear() + '-S' + String(weekNo).padStart(2, '0');
+  }
+
+  function loadData() {
+    try {
+      const raw = localStorage.getItem(STORE_KEY);
+      if (!raw) {
+        const d = defaultData();
+        localStorage.setItem(STORE_KEY, JSON.stringify(d));
+        return d;
+      }
+      return JSON.parse(raw);
+    } catch (e) {
+      const d = defaultData();
+      localStorage.setItem(STORE_KEY, JSON.stringify(d));
+      return d;
+    }
+  }
+
+  let DB = loadData();
+  function saveDB() { localStorage.setItem(STORE_KEY, JSON.stringify(DB)); }
+  function getSession() {
+    try { return JSON.parse(localStorage.getItem(SESSION_KEY)); } catch { return null; }
+  }
+  function setSession(s) { localStorage.setItem(SESSION_KEY, JSON.stringify(s)); }
+  function clearSession() { localStorage.removeItem(SESSION_KEY); }
+
+  function currentUser() {
+    const s = getSession();
+    if (!s) return null;
+    return DB.users.find(u => u.id === s.userId) || null;
+  }
+
+  function isAdmin(u = currentUser()) { return !!u && u.role === 'admin'; }
+  function isRRHH(u = currentUser()) { return !!u && (u.role === 'rrhh' || u.role === 'admin'); }
+  function roleLabel(role) {
+    return ({ admin: 'Administrador', rrhh: 'Recursos Humanos', empleado: 'Empleado' })[role] || role;
+  }
+  function userById(id) { return DB.users.find(u => u.id === id); }
+  function userName(id) { const u = userById(id); return u ? u.name : '—'; }
+
+  function logAudit(action, detail) {
+    const u = currentUser();
+    DB.audit.unshift({ id: uid('aud'), date: nowISO(), user: u ? u.name : 'Sistema', action, detail });
+    if (DB.audit.length > 500) DB.audit.length = 500;
+  }
+
+  function notify(userId, text, type = 'info') {
+    DB.notifications.unshift({ id: uid('not'), userId, text, date: nowISO(), read: false, type });
+  }
+  function notifyMany(userIds, text, type = 'info') {
+    userIds.forEach(id => notify(id, text, type));
+  }
+  function notifyRole(role, text, type = 'info') {
+    DB.users.filter(u => u.role === role && u.status === 'activo').forEach(u => notify(u.id, text, type));
+  }
+  function notifyAll(text, type = 'info') {
+    DB.users.filter(u => u.status === 'activo').forEach(u => notify(u.id, text, type));
+  }
+
+  // --------------------------------------------------
+  // AUTH
+  // --------------------------------------------------
+  const loginScreen = $('#login-screen');
+  const appShell = $('#app-shell');
+  const loginForm = $('#login-form');
+  const loginError = $('#login-error');
+
+  function showLogin() {
+    loginScreen.style.display = '';
+    appShell.classList.remove('active');
+  }
+  function showApp() {
+    loginScreen.style.display = 'none';
+    appShell.classList.add('active');
+    renderApp();
+  }
+
+  loginForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const username = $('#login-user').value.trim().toLowerCase();
+    const password = $('#login-pass').value;
+    const user = DB.users.find(u => u.username.toLowerCase() === username && u.password === password);
+    if (!user) {
+      loginError.textContent = 'Usuario o contraseña incorrectos. Revisa tus credenciales.';
+      loginError.classList.add('show');
+      return;
+    }
+    if (user.status !== 'activo') {
+      loginError.textContent = 'Tu cuenta está inactiva. Contacta con administración.';
+      loginError.classList.add('show');
+      return;
+    }
+    loginError.classList.remove('show');
+    setSession({ userId: user.id, at: nowISO() });
+    logAudit('Inicio de sesión', `${user.name} (${user.username}) inició sesión.`);
+    saveDB();
+    $('#login-user').value = '';
+    $('#login-pass').value = '';
+    showApp();
+    trackPage('Portal - Inicio');
+  });
+
+  $('#logout-btn').addEventListener('click', () => {
+    const u = currentUser();
+    if (u) { logAudit('Cierre de sesión', `${u.name} cerró sesión.`); saveDB(); }
+    clearSession();
+    showLogin();
+  });
+
+  // --------------------------------------------------
+  // NAV / LAYOUT
+  // --------------------------------------------------
+  let activePanel = 'dashboard';
+
+  const NAV = {
+    empleado: [
+      { section: 'Mi espacio', items: [
+        { id: 'dashboard', label: 'Dashboard', icon: 'home' },
+        { id: 'profile', label: 'Mi perfil', icon: 'user' },
+        { id: 'my-activities', label: 'Actividades', icon: 'clipboard' },
+        { id: 'my-history', label: 'Historial', icon: 'history' },
+        { id: 'my-absences', label: 'Ausencias', icon: 'calendar' },
+        { id: 'my-rank', label: 'Mi rango', icon: 'badge' },
+        { id: 'my-infractions', label: 'Infracciones', icon: 'alert' },
+        { id: 'my-bonuses', label: 'Bonificaciones', icon: 'star' },
+        { id: 'announcements', label: 'Comunicados', icon: 'megaphone' },
+        { id: 'notifications', label: 'Notificaciones', icon: 'bell', badge: () => unreadCount() }
+      ]}
+    ],
+    rrhh: [
+      { section: 'Mi espacio', items: [
+        { id: 'dashboard', label: 'Dashboard', icon: 'home' },
+        { id: 'profile', label: 'Mi perfil', icon: 'user' },
+        { id: 'my-activities', label: 'Mis actividades', icon: 'clipboard' },
+        { id: 'my-absences', label: 'Mis ausencias', icon: 'calendar' },
+        { id: 'announcements', label: 'Comunicados', icon: 'megaphone' },
+        { id: 'notifications', label: 'Notificaciones', icon: 'bell', badge: () => unreadCount() }
+      ]},
+      { section: 'Recursos Humanos', items: [
+        { id: 'hr-employees', label: 'Empleados', icon: 'users' },
+        { id: 'hr-hiring', label: 'Contrataciones', icon: 'user-plus' },
+        { id: 'hr-ranks', label: 'Rangos', icon: 'badge' },
+        { id: 'hr-infractions', label: 'Infracciones', icon: 'alert' },
+        { id: 'hr-observations', label: 'Observaciones', icon: 'note' },
+        { id: 'hr-absences', label: 'Ausencias', icon: 'calendar-check' },
+        { id: 'hr-bonuses', label: 'Bonificaciones', icon: 'star' },
+        { id: 'hr-activities', label: 'Actividad plantilla', icon: 'activity' },
+        { id: 'hr-announcements', label: 'Publicar comunicados', icon: 'megaphone' }
+      ]}
+    ],
+    admin: [
+      { section: 'Mi espacio', items: [
+        { id: 'dashboard', label: 'Dashboard', icon: 'home' },
+        { id: 'profile', label: 'Mi perfil', icon: 'user' },
+        { id: 'notifications', label: 'Notificaciones', icon: 'bell', badge: () => unreadCount() }
+      ]},
+      { section: 'Administración', items: [
+        { id: 'admin-overview', label: 'Resumen general', icon: 'chart' },
+        { id: 'admin-employees', label: 'Gestión empleados', icon: 'users' },
+        { id: 'admin-roles', label: 'Rangos y permisos', icon: 'shield' },
+        { id: 'admin-hr', label: 'Recursos Humanos', icon: 'briefcase' },
+        { id: 'admin-accounting', label: 'Contabilidad', icon: 'money' },
+        { id: 'admin-analytics', label: 'Analíticas web', icon: 'globe' },
+        { id: 'admin-fleet', label: 'Gestión de flota', icon: 'car' },
+        { id: 'admin-announcements', label: 'Comunicados', icon: 'megaphone' },
+        { id: 'admin-audit', label: 'Auditoría', icon: 'log' },
+        { id: 'admin-settings', label: 'Configuración', icon: 'settings' }
+      ]},
+      { section: 'Operaciones RRHH', items: [
+        { id: 'hr-hiring', label: 'Contrataciones', icon: 'user-plus' },
+        { id: 'hr-ranks', label: 'Gestión de rangos', icon: 'badge' },
+        { id: 'hr-infractions', label: 'Infracciones', icon: 'alert' },
+        { id: 'hr-observations', label: 'Observaciones', icon: 'note' },
+        { id: 'hr-absences', label: 'Ausencias', icon: 'calendar-check' },
+        { id: 'hr-bonuses', label: 'Bonificaciones', icon: 'star' },
+        { id: 'hr-activities', label: 'Actividad plantilla', icon: 'activity' }
+      ]}
+    ]
+  };
+
+  const ICONS = {
+    home: '<svg viewBox="0 0 24 24" fill="none"><path d="M3 10.5 12 3l9 7.5V21a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1V10.5Z" stroke="currentColor" stroke-width="1.7"/></svg>',
+    user: '<svg viewBox="0 0 24 24" fill="none"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="7" r="4" stroke="currentColor" stroke-width="1.7"/></svg>',
+    clipboard: '<svg viewBox="0 0 24 24" fill="none"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2" stroke="currentColor" stroke-width="1.7"/><rect x="9" y="3" width="6" height="4" rx="1" stroke="currentColor" stroke-width="1.7"/><path d="M9 12h6M9 16h4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>',
+    history: '<svg viewBox="0 0 24 24" fill="none"><path d="M3 12a9 9 0 1 0 3-6.7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M3 4v5h5M12 7v5l3 2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>',
+    calendar: '<svg viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="16" rx="2" stroke="currentColor" stroke-width="1.7"/><path d="M16 3v4M8 3v4M3 10h18" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>',
+    badge: '<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="4" stroke="currentColor" stroke-width="1.7"/><path d="M8 12 6 22l6-3 6 3-2-10" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>',
+    alert: '<svg viewBox="0 0 24 24" fill="none"><path d="m10.3 4.5-7.4 12.8A2 2 0 0 0 4.6 20h14.8a2 2 0 0 0 1.7-2.7l-7.4-12.8a2 2 0 0 0-3.4 0Z" stroke="currentColor" stroke-width="1.7"/><path d="M12 9v4M12 16h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+    star: '<svg viewBox="0 0 24 24" fill="none"><path d="m12 3 2.9 5.9 6.5.9-4.7 4.6 1.1 6.5-5.8-3.1-5.8 3.1 1.1-6.5L2.6 9.8l6.5-.9L12 3Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>',
+    megaphone: '<svg viewBox="0 0 24 24" fill="none"><path d="M3 11v2a2 2 0 0 0 2 2h1l3 4h2l-1-4h3l7 3V6l-7 3H5a2 2 0 0 0-2 2Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>',
+    bell: '<svg viewBox="0 0 24 24" fill="none"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 7-3 7h18s-3 0-3-7ZM10 19a2 2 0 0 0 4 0" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>',
+    users: '<svg viewBox="0 0 24 24" fill="none"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" stroke="currentColor" stroke-width="1.7"/><circle cx="9" cy="7" r="4" stroke="currentColor" stroke-width="1.7"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>',
+    'user-plus': '<svg viewBox="0 0 24 24" fill="none"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" stroke="currentColor" stroke-width="1.7"/><circle cx="8.5" cy="7" r="4" stroke="currentColor" stroke-width="1.7"/><path d="M20 8v6M17 11h6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>',
+    note: '<svg viewBox="0 0 24 24" fill="none"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6Z" stroke="currentColor" stroke-width="1.7"/><path d="M14 2v6h6M16 13H8M16 17H8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>',
+    'calendar-check': '<svg viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="16" rx="2" stroke="currentColor" stroke-width="1.7"/><path d="M16 3v4M8 3v4M3 10h18" stroke="currentColor" stroke-width="1.7"/><path d="m9 16 2 2 4-5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    activity: '<svg viewBox="0 0 24 24" fill="none"><path d="M22 12h-4l-3 9L9 3l-3 9H2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    chart: '<svg viewBox="0 0 24 24" fill="none"><path d="M3 3v18h18" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="m7 16 4-6 4 3 5-8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    shield: '<svg viewBox="0 0 24 24" fill="none"><path d="M12 22s8-4 8-10V7l-8-4-8 4v5c0 6 8 10 8 10Z" stroke="currentColor" stroke-width="1.7"/></svg>',
+    briefcase: '<svg viewBox="0 0 24 24" fill="none"><rect x="2" y="7" width="20" height="13" rx="2" stroke="currentColor" stroke-width="1.7"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16M2 12h20" stroke="currentColor" stroke-width="1.7"/></svg>',
+    money: '<svg viewBox="0 0 24 24" fill="none"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>',
+    globe: '<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.7"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18 15 15 0 0 1 0-18Z" stroke="currentColor" stroke-width="1.7"/></svg>',
+    car: '<svg viewBox="0 0 24 24" fill="none"><path d="M5 17h-.5A1.5 1.5 0 0 1 3 15.5V13l2-5h14l2 5v2.5a1.5 1.5 0 0 1-1.5 1.5H19M5 17a2 2 0 1 0 4 0M5 17h4m6 0h4m-4 0a2 2 0 1 0-4 0m4 0h-4M3 13h18" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>',
+    log: '<svg viewBox="0 0 24 24" fill="none"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+    settings: '<svg viewBox="0 0 24 24" fill="none"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z" stroke="currentColor" stroke-width="1.7"/><path d="M19.4 15a1 1 0 0 0 .2 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1 1 0 0 0-1.8.2 1 1 0 0 0-.2.6V21a2 2 0 0 1-4 0v-.1a1 1 0 0 0-1.8-.2 1 1 0 0 0-1.8-.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1 1 0 0 0-.2-1.8 1 1 0 0 0-.6-.2H3a2 2 0 0 1 0-4h.1a1 1 0 0 0 .2-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1 1 0 0 0 1.8-.2 1 1 0 0 0 .2-.6V3a2 2 0 0 1 4 0v.1a1 1 0 0 0 1.8.2 1 1 0 0 0 1.8.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1 1 0 0 0 .2 1.8 1 1 0 0 0 .6.2H21a2 2 0 0 1 0 4h-.1a1 1 0 0 0-.6.2Z" stroke="currentColor" stroke-width="1.2"/></svg>'
+  };
+
+  function icon(name) { return ICONS[name] || ICONS.home; }
+
+  function unreadCount() {
+    const u = currentUser();
+    if (!u) return 0;
+    return DB.notifications.filter(n => n.userId === u.id && !n.read).length;
+  }
+
+  function getNavForUser(u) {
+    return NAV[u.role] || NAV.empleado;
+  }
+
+  function renderSidebar() {
+    const u = currentUser();
+    if (!u) return;
+    const groups = getNavForUser(u);
+    const nav = $('#sidebar-nav');
+    nav.innerHTML = groups.map(g => `
+      <div class="sidebar-section">
+        <div class="sidebar-section-label">${escapeHTML(g.section)}</div>
+        ${g.items.map(item => {
+          const badge = typeof item.badge === 'function' ? item.badge() : 0;
+          return `
+            <button class="nav-item ${activePanel === item.id ? 'active' : ''}" data-panel="${item.id}">
+              ${icon(item.icon)}
+              <span>${escapeHTML(item.label)}</span>
+              ${badge > 0 ? `<span class="nav-badge">${badge}</span>` : ''}
+            </button>`;
+        }).join('')}
+      </div>
+    `).join('');
+
+    $$('.nav-item', nav).forEach(btn => {
+      btn.addEventListener('click', () => {
+        goTo(btn.dataset.panel);
+        closeSidebar();
+      });
+    });
+
+    $('#sidebar-avatar').textContent = initials(u.name);
+    $('#sidebar-user-name').textContent = u.name;
+    $('#sidebar-user-role').textContent = roleLabel(u.role);
+    $('#topbar-role-pill').textContent = roleLabel(u.role);
+  }
+
+  function goTo(panelId) {
+    activePanel = panelId;
+    renderSidebar();
+    renderPanel(panelId);
+    const main = $('.main');
+    if (main) main.scrollTop = 0;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    trackPage('Portal - ' + panelId);
+  }
+
+  // Mobile sidebar
+  const sidebar = $('#sidebar');
+  const sidebarOverlay = $('#sidebar-overlay');
+  function openSidebar() { sidebar.classList.add('open'); sidebarOverlay.classList.add('show'); }
+  function closeSidebar() { sidebar.classList.remove('open'); sidebarOverlay.classList.remove('show'); }
+  $('#mobile-menu-btn').addEventListener('click', openSidebar);
+  sidebarOverlay.addEventListener('click', closeSidebar);
+
+  function setTopbar(title, sub) {
+    $('#topbar-title').textContent = title;
+    $('#topbar-sub').textContent = sub || 'Down Town Cab Co.';
+  }
+
+  function renderApp() {
+    const u = currentUser();
+    if (!u) { showLogin(); return; }
+    $('#topbar-date').textContent = new Date().toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    // default panel by role
+    if (!activePanel) activePanel = 'dashboard';
+    // ensure panel is allowed
+    const allowed = getNavForUser(u).flatMap(g => g.items.map(i => i.id));
+    if (!allowed.includes(activePanel)) activePanel = allowed[0] || 'dashboard';
+    renderSidebar();
+    renderPanel(activePanel);
+  }
+// --------------------------------------------------
+// RENDER DISPATCH
+// --------------------------------------------------
+function renderPanel(id) {
+  const u = currentUser();
+  if (!u) return showLogin();
+  const map = {
+    'dashboard': renderDashboard,
+    'profile': renderProfile,
+    'my-activities': renderMyActivities,
+    'my-history': renderMyHistory,
+    'my-absences': renderMyAbsences,
+    'my-rank': renderMyRank,
+    'my-infractions': renderMyInfractions,
+    'my-bonuses': renderMyBonuses,
+    'announcements': renderAnnouncements,
+    'notifications': renderNotifications,
+    'hr-employees': renderHREmployees,
+    'hr-hiring': renderHRHiring,
+    'hr-ranks': renderHRRanks,
+    'hr-infractions': renderHRInfractions,
+    'hr-observations': renderHRObservations,
+    'hr-absences': renderHRAbsences,
+    'hr-bonuses': renderHRBonuses,
+    'hr-activities': renderHRActivities,
+    'hr-announcements': renderHRAnnouncements,
+    'admin-overview': renderAdminOverview,
+    'admin-employees': renderAdminEmployees,
+    'admin-roles': renderAdminRoles,
+    'admin-hr': renderAdminHR,
+    'admin-accounting': renderAdminAccounting,
+    'admin-analytics': renderAdminAnalytics,
+    'admin-fleet': renderAdminFleet,
+    'admin-announcements': renderAdminAnnouncements,
+    'admin-audit': renderAdminAudit,
+    'admin-settings': renderAdminSettings,
+  };
+  const fn = map[id] || renderDashboard;
+  fn();
+}
+
+// --------------------------------------------------
+// COMMON PIECES
+// --------------------------------------------------
+function panelHeader(title, desc, actions = '') {
+  return `<div class="panel-header">
+    <div>
+      <div class="panel-title">${escapeHTML(title)}</div>
+      ${desc ? `<div class="panel-desc">${escapeHTML(desc)}</div>` : ''}
+    </div>
+    ${actions ? `<div class="action-row">${actions}</div>` : ''}
+  </div>`;
+}
+
+function statCard(label, value, meta, opts = {}) {
+  return `<div class="stat-card ${opts.accent ? 'accent' : ''}">
+    <div class="stat-card-label"><span>${escapeHTML(label)}</span>${opts.icon ? icon(opts.icon) : ''}</div>
+    <div class="stat-card-value ${opts.money ? 'money' : ''}">${escapeHTML(String(value))}</div>
+    <div class="stat-card-meta">${escapeHTML(meta || '')}</div>
+  </div>`;
+}
+
+function emptyRow(cols, msg) { return `<tr><td colspan="${cols}" class="table-empty">${escapeHTML(msg)}</td></tr>`; }
+
+function statusBadge(status) {
+  const map = {
+    'activo': ['green','Activo'], 'inactivo': ['gray','Inactivo'],
+    'pendiente': ['yellow','Pendiente'], 'aprobada': ['green','Aprobada'], 'denegada': ['red','Denegada'],
+    'operativo': ['green','Operativo'], 'taller': ['yellow','En taller'], 'baja': ['red','Baja'],
+    'leve': ['yellow','Leve'], 'media': ['red','Media'], 'grave': ['red','Grave']
+  };
+  const m = map[status] || ['gray', status];
+  return `<span class="badge badge-${m[0]}">${escapeHTML(m[1])}</span>`;
+}
+
+function roleBadge(role) {
+  const map = { admin: ['dark','Admin'], rrhh: ['blue','RRHH'], empleado: ['gray','Empleado'] };
+  const m = map[role] || ['gray', role];
+  return `<span class="badge badge-${m[0]}">${m[1]}</span>`;
+}
+
+// Modal
+const modalOverlay = $('#modal-overlay');
+const modalTitle = $('#modal-title');
+const modalSub = $('#modal-sub');
+const modalBody = $('#modal-body');
+const modalFooter = $('#modal-footer');
+function openModal({ title, sub = '', body = '', footer = '', wide = false }) {
+  modalTitle.textContent = title;
+  modalSub.textContent = sub;
+  modalSub.style.display = sub ? '' : 'none';
+  modalBody.innerHTML = body;
+  modalFooter.innerHTML = footer;
+  modalFooter.style.display = footer ? '' : 'none';
+  modalOverlay.querySelector('.modal').classList.toggle('modal-sm', !wide && !footer && body.length < 300);
+  if (wide) modalOverlay.querySelector('.modal').classList.remove('modal-sm');
+  modalOverlay.classList.add('show');
+  modalOverlay.setAttribute('aria-hidden', 'false');
+}
+function closeModal() {
+  modalOverlay.classList.remove('show');
+  modalOverlay.setAttribute('aria-hidden', 'true');
+  modalBody.innerHTML = '';
+  modalFooter.innerHTML = '';
+}
+$('#modal-close').addEventListener('click', closeModal);
+modalOverlay.addEventListener('click', (e) => { if (e.target === modalOverlay) closeModal(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+window._closeModal = closeModal;
+window._openModal = openModal;
+
+// --------------------------------------------------
+// DASHBOARD (employee / general)
+// --------------------------------------------------
+function renderDashboard() {
+  const u = currentUser();
+  setTopbar('Dashboard', 'Resumen personal y laboral');
+  const myActs = DB.activities.filter(a => a.userId === u.id);
+  const myAbs = DB.absences.filter(a => a.userId === u.id);
+  const myInf = DB.infractions.filter(a => a.userId === u.id);
+  const myBon = DB.bonuses.filter(a => a.userId === u.id);
+  const pendingAbs = myAbs.filter(a => a.status === 'pendiente').length;
+  const thisWeekBon = myBon.filter(b => b.week === weekLabel(new Date())).reduce((s,b)=>s+Number(b.amount||0),0);
+  const recentActs = [...myActs].sort((a,b)=> (b.date||'').localeCompare(a.date||'')).slice(0,5);
+  const recentAnn = [...DB.announcements].sort((a,b)=> (b.date||'').localeCompare(a.date||'')).slice(0,3);
+  const unread = unreadCount();
+
+  let extra = '';
+  if (isRRHH(u)) {
+    const pendingAll = DB.absences.filter(a => a.status === 'pendiente').length;
+    const monthActs = DB.activities.filter(a => (a.date||'').slice(0,7) === thisMonth()).length;
+    extra = `
+      <div class="stats-grid" style="margin-top:8px;">
+        ${statCard('Empleados', DB.users.length, 'En plantilla', {icon:'users'})}
+        ${statCard('Servicios del mes', monthActs, 'Toda la plantilla', {icon:'activity'})}
+        ${statCard('Ausencias pendientes', pendingAll, 'Requieren revisiÃ³n', {icon:'calendar', accent: pendingAll>0})}
+        ${statCard('Comunicados', DB.announcements.length, 'Publicados', {icon:'megaphone'})}
+      </div>`;
+  }
+
+  $('#content').innerHTML = `
+    <div class="panel active">
+      ${panelHeader('Bienvenido, ' + escapeHTML(u.name.split(' ')[0]), 'AquÃ­ tienes un resumen de tu actividad en Down Town Cab Co.')}
+      <div class="stats-grid">
+        ${statCard('Mis servicios', myActs.length, 'Total registrados', {icon:'clipboard'})}
+        ${statCard('Ausencias', myAbs.length, pendingAbs + ' pendiente(s)', {icon:'calendar'})}
+        ${statCard('Infracciones', myInf.length, myInf.length ? 'Consulta el detalle' : 'Sin infracciones', {icon:'alert'})}
+        ${statCard('Bono semanal', fmtMoney(thisWeekBon), thisWeekBon > 0 ? 'Bono asignado esta semana' : 'Sin bono esta semana', {icon:'star', accent: thisWeekBon>0})}
+      </div>
+      ${extra}
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div><div class="card-title">Actividad reciente</div><div class="card-sub">Tus Ãºltimos servicios registrados</div></div>
+            <button class="btn btn-outline btn-sm" data-goto="my-activities">Ver todo</button>
+          </div>
+          <div class="card-body no-pad">
+            <div class="table-wrap"><table class="data-table">
+              <thead><tr><th>Fecha</th><th>Tipo</th><th>Ruta</th><th>Importe</th></tr></thead>
+              <tbody>
+                ${recentActs.length ? recentActs.map(a => `
+                  <tr>
+                    <td>${escapeHTML(fmtDate(a.date))}</td>
+                    <td>${escapeHTML(a.type)}</td>
+                    <td>${escapeHTML(a.origin || 'â€”')} â†’ ${escapeHTML(a.destination || 'â€”')}</td>
+                    <td>${fmtMoney(a.amount)}</td>
+                  </tr>`).join('') : emptyRow(4,'No has registrado actividades todavÃ­a.')}
+              </tbody>
+            </table></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <div><div class="card-title">Comunicados</div><div class="card-sub">Ãšltimos anuncios de la empresa</div></div>
+            <button class="btn btn-outline btn-sm" data-goto="announcements">Ver todos</button>
+          </div>
+          <div class="item-list">
+            ${recentAnn.length ? recentAnn.map(a => `
+              <div class="list-item">
+                <div style="min-width:0;">
+                  <div class="list-item-title">${escapeHTML(a.title)}</div>
+                  <div class="list-item-meta">${escapeHTML(fmtDate(a.date))} Â· ${escapeHTML(a.author || 'DirecciÃ³n')}</div>
+                </div>
+              </div>`).join('') : `<div class="list-empty">No hay comunicados por ahora.</div>`}
+          </div>
+        </div>
+      </div>
+      <div class="section-note">
+        <strong>Notificaciones:</strong> tienes ${unread} notificaciÃ³n(es) sin leer. ${unread ? 'Revisa el apartado de notificaciones para ponerte al dÃ­a.' : 'EstÃ¡s al dÃ­a.'}
+      </div>
+    </div>`;
+
+  bindGoto();
+}
+
+function bindGoto() {
+  $$('#content [data-goto]').forEach(btn => btn.addEventListener('click', () => goTo(btn.dataset.goto)));
+}
+
+
+// --------------------------------------------------
+// PROFILE
+// --------------------------------------------------
+function renderProfile() {
+  const u = currentUser();
+  setTopbar('Mi perfil', 'Datos, fotografÃ­a, identificador y rango');
+  const acts = DB.activities.filter(a => a.userId === u.id).length;
+  const infra = DB.infractions.filter(a => a.userId === u.id).length;
+  $('#content').innerHTML = `
+    <div class="panel active">
+      ${panelHeader('Mi perfil', 'Consulta y actualiza tu informaciÃ³n personal.')}
+      <div class="profile-hero">
+        <div class="avatar avatar-lg" id="profile-avatar">${u.photo ? `<img src="${escapeHTML(u.photo)}" alt="Foto de perfil">` : escapeHTML(initials(u.name))}</div>
+        <div class="profile-hero-info">
+          <div class="profile-name">${escapeHTML(u.name)}</div>
+          <div class="profile-meta">${escapeHTML(u.rank || 'Sin rango asignado')} Â· ${escapeHTML(roleLabel(u.role))}</div>
+          <div class="profile-badges">
+            ${roleBadge(u.role)}
+            ${statusBadge(u.status)}
+            <span class="badge badge-gray">ID: ${escapeHTML(u.dni || u.id)}</span>
+          </div>
+        </div>
+        <div class="action-row">
+          <button class="btn btn-outline btn-sm" id="btn-edit-profile">Editar perfil</button>
+        </div>
+      </div>
+
+      <div class="grid-2 equal">
+        <div class="card">
+          <div class="card-header"><div><div class="card-title">Datos personales</div><div class="card-sub">InformaciÃ³n de tu ficha</div></div></div>
+          <div class="card-body">
+            <div class="info-grid">
+              <div class="info-item"><span class="info-label">Nombre completo</span><div class="info-value">${escapeHTML(u.name)}</div></div>
+              <div class="info-item"><span class="info-label">Usuario</span><div class="info-value">${escapeHTML(u.username)}</div></div>
+              <div class="info-item"><span class="info-label">Identificador / DNI</span><div class="info-value">${escapeHTML(u.dni || 'â€”')}</div></div>
+              <div class="info-item"><span class="info-label">Rango</span><div class="info-value">${escapeHTML(u.rank || 'â€”')}</div></div>
+              <div class="info-item"><span class="info-label">TelÃ©fono</span><div class="info-value">${escapeHTML(u.phone || 'â€”')}</div></div>
+              <div class="info-item"><span class="info-label">Correo</span><div class="info-value">${escapeHTML(u.email || 'â€”')}</div></div>
+              <div class="info-item"><span class="info-label">Fecha de incorporaciÃ³n</span><div class="info-value">${escapeHTML(fmtDate(u.joined))}</div></div>
+              <div class="info-item"><span class="info-label">Estado</span><div class="info-value">${statusBadge(u.status)}</div></div>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div><div class="card-title">Resumen laboral</div><div class="card-sub">Tu actividad dentro de la empresa</div></div></div>
+          <div class="card-body">
+            <div class="info-grid">
+              <div class="info-item"><span class="info-label">Servicios registrados</span><div class="info-value">${acts}</div></div>
+              <div class="info-item"><span class="info-label">Infracciones</span><div class="info-value">${infra}</div></div>
+              <div class="info-item" style="grid-column: span 2; padding-right:0;"><span class="info-label">Bio / nota</span><div class="info-value">${escapeHTML(u.bio || 'Sin descripciÃ³n.')}</div></div>
+            </div>
+            <div class="divider"></div>
+            <div class="section-note">Para cambios de rango, identificador oficial o estado laboral, contacta con Recursos Humanos o AdministraciÃ³n.</div>
+          </div>
+        </div>
+      </div>
+    </div>`;
+
+  $('#btn-edit-profile').addEventListener('click', () => openProfileEditor());
+}
+
+function openProfileEditor() {
+  const u = currentUser();
+  openModal({
+    title: 'Editar mi perfil',
+    sub: 'Actualiza tus datos personales. El rango y rol los gestiona RRHH/Admin.',
+    body: `
+      <div class="form-grid">
+        <div class="field"><label>Nombre completo</label><input id="ep-name" value="${escapeHTML(u.name)}"></div>
+        <div class="field"><label>TelÃ©fono</label><input id="ep-phone" value="${escapeHTML(u.phone||'')}"></div>
+        <div class="field"><label>Correo</label><input id="ep-email" type="email" value="${escapeHTML(u.email||'')}"></div>
+        <div class="field"><label>URL de foto (opcional)</label><input id="ep-photo" value="${escapeHTML(u.photo||'')}" placeholder="https://..."></div>
+        <div class="field full"><label>Bio</label><textarea id="ep-bio">${escapeHTML(u.bio||'')}</textarea></div>
+        <div class="field"><label>Nueva contraseÃ±a (opcional)</label><input id="ep-pass" type="password" placeholder="Dejar en blanco para no cambiar"></div>
+        <div class="field"><label>Confirmar contraseÃ±a</label><input id="ep-pass2" type="password" placeholder="Repite la nueva contraseÃ±a"></div>
+      </div>
+    `,
+    footer: `
+      <button class="btn btn-outline btn-sm" id="ep-cancel">Cancelar</button>
+      <button class="btn btn-primary btn-sm" id="ep-save">Guardar cambios</button>
+    `
+  });
+  $('#ep-cancel').onclick = closeModal;
+  $('#ep-save').onclick = () => {
+    const name = $('#ep-name').value.trim();
+    const phone = $('#ep-phone').value.trim();
+    const email = $('#ep-email').value.trim();
+    const photo = $('#ep-photo').value.trim();
+    const bio = $('#ep-bio').value.trim();
+    const pass = $('#ep-pass').value;
+    const pass2 = $('#ep-pass2').value;
+    if (!name) { toast('El nombre es obligatorio.', 'error'); return; }
+    if (pass && pass !== pass2) { toast('Las contraseÃ±as no coinciden.', 'error'); return; }
+    const user = DB.users.find(x => x.id === u.id);
+    user.name = name; user.phone = phone; user.email = email; user.photo = photo; user.bio = bio;
+    if (pass) user.password = pass;
+    logAudit('Perfil actualizado', `${user.name} actualizÃ³ su perfil.`);
+    saveDB();
+    closeModal();
+    toast('Perfil actualizado correctamente.', 'success');
+    renderApp();
+  };
+}
+
+// --------------------------------------------------
+// MY ACTIVITIES
+// --------------------------------------------------
+function renderMyActivities() {
+  const u = currentUser();
+  setTopbar('Actividades', 'Registrar servicios diarios');
+  const mine = [...DB.activities].filter(a => a.userId === u.id).sort((a,b)=> (b.date+a.id).localeCompare(a.date+a.id));
+  const totalMonth = mine.filter(a => (a.date||'').slice(0,7) === thisMonth());
+  const sumMonth = totalMonth.reduce((s,a)=>s+Number(a.amount||0),0);
+
+  $('#content').innerHTML = `
+    <div class="panel active">
+      ${panelHeader('Registrar actividad', 'Lleva un registro de tus servicios diarios.', `<button class="btn btn-primary btn-sm" id="btn-new-activity">+ Nuevo servicio</button>`)}
+      <div class="stats-grid three">
+        ${statCard('Servicios este mes', totalMonth.length, 'En el mes actual', {icon:'clipboard'})}
+        ${statCard('Importe del mes', fmtMoney(sumMonth), 'Suma de servicios registrados', {icon:'money', money:true})}
+        ${statCard('Total histÃ³rico', mine.length, 'Servicios acumulados', {icon:'history'})}
+      </div>
+      <div class="card">
+        <div class="card-header"><div><div class="card-title">Mis actividades</div><div class="card-sub">Historial personal de servicios</div></div></div>
+        <div class="card-body no-pad">
+          <div class="table-wrap"><table class="data-table">
+            <thead><tr><th>Fecha</th><th>Tipo</th><th>Origen</th><th>Destino</th><th>Importe</th><th>Notas</th><th></th></tr></thead>
+            <tbody>
+              ${mine.length ? mine.map(a => `
+                <tr>
+                  <td>${escapeHTML(fmtDate(a.date))}</td>
+                  <td>${escapeHTML(a.type)}</td>
+                  <td>${escapeHTML(a.origin||'â€”')}</td>
+                  <td>${escapeHTML(a.destination||'â€”')}</td>
+                  <td>${fmtMoney(a.amount)}</td>
+                  <td>${escapeHTML(a.notes||'â€”')}</td>
+                  <td><button class="btn btn-outline btn-sm btn-icon" data-del-act="${a.id}" title="Eliminar">âœ•</button></td>
+                </tr>`).join('') : emptyRow(7,'No hay actividades registradas. AÃ±ade tu primer servicio.')}
+            </tbody>
+          </table></div>
+        </div>
+      </div>
+    </div>`;
+
+  $('#btn-new-activity').addEventListener('click', () => openActivityModal());
+  $$('#content [data-del-act]').forEach(btn => btn.addEventListener('click', () => {
+    const id = btn.dataset.delAct;
+    if (!confirm('Â¿Eliminar esta actividad?')) return;
+    DB.activities = DB.activities.filter(a => a.id !== id);
+    logAudit('Actividad eliminada', `${u.name} eliminÃ³ una actividad.`);
+    saveDB(); toast('Actividad eliminada.', 'success'); renderMyActivities();
+  }));
+}
+
+function openActivityModal() {
+  const u = currentUser();
+  openModal({
+    title: 'Nuevo servicio',
+    sub: 'Registra un servicio realizado.',
+    wide: true,
+    body: `
+      <div class="form-grid">
+        <div class="field"><label>Fecha</label><input id="act-date" type="date" value="${todayISO()}"></div>
+        <div class="field"><label>Tipo de servicio</label>
+          <select id="act-type">
+            <option>Traslado</option><option>Recogida</option><option>Servicio programado</option><option>Encargo</option><option>Otro</option>
+          </select>
+        </div>
+        <div class="field"><label>Origen</label><input id="act-origin" placeholder="Punto de origen"></div>
+        <div class="field"><label>Destino</label><input id="act-dest" placeholder="Punto de destino"></div>
+        <div class="field"><label>Importe (â‚¬)</label><input id="act-amount" type="number" min="0" step="0.01" placeholder="0.00"></div>
+        <div class="field"><label>Notas</label><input id="act-notes" placeholder="Opcional"></div>
+      </div>
+    `,
+    footer: `<button class="btn btn-outline btn-sm" id="act-cancel">Cancelar</button><button class="btn btn-primary btn-sm" id="act-save">Guardar servicio</button>`
+  });
+  $('#act-cancel').onclick = closeModal;
+  $('#act-save').onclick = () => {
+    const date = $('#act-date').value;
+    const type = $('#act-type').value;
+    const origin = $('#act-origin').value.trim();
+    const destination = $('#act-dest').value.trim();
+    const amount = parseFloat($('#act-amount').value || '0');
+    const notes = $('#act-notes').value.trim();
+    if (!date) { toast('La fecha es obligatoria.', 'error'); return; }
+    DB.activities.unshift({ id: uid('act'), userId: u.id, date, type, origin, destination, amount: isNaN(amount)?0:amount, notes, createdAt: nowISO() });
+    logAudit('Actividad registrada', `${u.name} registrÃ³ un servicio (${type}, ${fmtMoney(amount)}).`);
+    saveDB(); closeModal(); toast('Servicio registrado.', 'success'); renderMyActivities(); renderSidebar();
+  };
+}
+
+// --------------------------------------------------
+// MY HISTORY
+// --------------------------------------------------
+function renderMyHistory() {
+  const u = currentUser();
+  setTopbar('Historial', 'Consulta todas tus actividades');
+  const mine = [...DB.activities].filter(a => a.userId === u.id).sort((a,b)=> (b.date||'').localeCompare(a.date||''));
+  const q = ($('#hist-search')?.value || '').toLowerCase();
+  const filtered = q ? mine.filter(a => [a.date,a.type,a.origin,a.destination,a.notes].join(' ').toLowerCase().includes(q)) : mine;
+  const total = filtered.reduce((s,a)=>s+Number(a.amount||0),0);
+
+  $('#content').innerHTML = `
+    <div class="panel active">
+      ${panelHeader('Historial de actividades', 'Consulta todas tus actividades registradas.')}
+      <div class="card">
+        <div class="card-header">
+          <div><div class="card-title">Todas mis actividades</div><div class="card-sub">${filtered.length} registro(s) Â· Total: ${fmtMoney(total)}</div></div>
+          <div class="action-row">
+            <input class="small-select" id="hist-search" placeholder="Buscar..." value="${escapeHTML(q)}" style="min-width:220px;">
+          </div>
+        </div>
+        <div class="card-body no-pad">
+          <div class="table-wrap"><table class="data-table">
+            <thead><tr><th>Fecha</th><th>Tipo</th><th>Origen</th><th>Destino</th><th>Importe</th><th>Notas</th></tr></thead>
+            <tbody>
+              ${filtered.length ? filtered.map(a => `
+                <tr>
+                  <td>${escapeHTML(fmtDate(a.date))}</td>
+                  <td>${escapeHTML(a.type)}</td>
+                  <td>${escapeHTML(a.origin||'â€”')}</td>
+                  <td>${escapeHTML(a.destination||'â€”')}</td>
+                  <td>${fmtMoney(a.amount)}</td>
+                  <td>${escapeHTML(a.notes||'â€”')}</td>
+                </tr>`).join('') : emptyRow(6,'No se encontraron actividades.')}
+            </tbody>
+          </table></div>
+        </div>
+      </div>
+    </div>`;
+  const s = $('#hist-search');
+  s.addEventListener('input', debounce(() => renderMyHistory(), 250));
+  s.focus(); s.setSelectionRange(s.value.length, s.value.length);
+}
+
+
+// --------------------------------------------------
+// MY ABSENCES
+// --------------------------------------------------
+function renderMyAbsences() {
+  const u = currentUser();
+  setTopbar('Ausencias', 'Solicitar permisos y vacaciones');
+  const mine = [...DB.absences].filter(a => a.userId === u.id).sort((a,b)=> (b.createdAt||'').localeCompare(a.createdAt||''));
+  $('#content').innerHTML = `
+    <div class="panel active">
+      ${panelHeader('Mis ausencias', 'Solicita permisos y vacaciones y consulta su estado.', `<button class="btn btn-primary btn-sm" id="btn-new-absence">+ Nueva solicitud</button>`)}
+      <div class="stats-grid three">
+        ${statCard('Pendientes', mine.filter(a=>a.status==='pendiente').length, 'En espera de respuesta', {icon:'calendar'})}
+        ${statCard('Aprobadas', mine.filter(a=>a.status==='aprobada').length, 'Solicitudes aceptadas', {icon:'calendar'})}
+        ${statCard('Denegadas', mine.filter(a=>a.status==='denegada').length, 'Solicitudes rechazadas', {icon:'calendar'})}
+      </div>
+      <div class="card">
+        <div class="card-header"><div><div class="card-title">Mis solicitudes</div><div class="card-sub">Historial de ausencias</div></div></div>
+        <div class="card-body no-pad">
+          <div class="table-wrap"><table class="data-table">
+            <thead><tr><th>Tipo</th><th>Desde</th><th>Hasta</th><th>Motivo</th><th>Estado</th><th>Resuelta por</th></tr></thead>
+            <tbody>
+              ${mine.length ? mine.map(a => `
+                <tr>
+                  <td>${escapeHTML(a.type)}</td>
+                  <td>${escapeHTML(fmtDate(a.from))}</td>
+                  <td>${escapeHTML(fmtDate(a.to))}</td>
+                  <td>${escapeHTML(a.reason||'â€”')}</td>
+                  <td>${statusBadge(a.status)}</td>
+                  <td>${escapeHTML(a.resolvedBy||'â€”')}</td>
+                </tr>`).join('') : emptyRow(6,'No has solicitado ausencias.')}
+            </tbody>
+          </table></div>
+        </div>
+      </div>
+    </div>`;
+
+  $('#btn-new-absence').addEventListener('click', () => {
+    openModal({
+      title: 'Nueva solicitud de ausencia',
+      sub: 'Solicita un permiso o vacaciones.',
+      body: `
+        <div class="form-grid">
+          <div class="field"><label>Tipo</label>
+            <select id="ab-type"><option>Permiso</option><option>Vacaciones</option><option>Baja mÃ©dica</option><option>Asunto personal</option><option>Otro</option></select>
+          </div>
+          <div class="field"><label>Desde</label><input id="ab-from" type="date" value="${todayISO()}"></div>
+          <div class="field"><label>Hasta</label><input id="ab-to" type="date" value="${todayISO()}"></div>
+          <div class="field full"><label>Motivo</label><textarea id="ab-reason" placeholder="Explica brevemente el motivo"></textarea></div>
+        </div>`,
+      footer: `<button class="btn btn-outline btn-sm" id="ab-cancel">Cancelar</button><button class="btn btn-primary btn-sm" id="ab-save">Enviar solicitud</button>`
+    });
+    $('#ab-cancel').onclick = closeModal;
+    $('#ab-save').onclick = () => {
+      const type = $('#ab-type').value;
+      const from = $('#ab-from').value;
+      const to = $('#ab-to').value;
+      const reason = $('#ab-reason').value.trim();
+      if (!from || !to) { toast('Indica las fechas.', 'error'); return; }
+      if (to < from) { toast('La fecha final no puede ser anterior a la inicial.', 'error'); return; }
+      DB.absences.unshift({ id: uid('abs'), userId: u.id, type, from, to, reason, status: 'pendiente', createdAt: nowISO(), resolvedBy:'', resolvedAt:'' });
+      logAudit('Solicitud de ausencia', `${u.name} solicitÃ³ ${type.toLowerCase()} (${from} a ${to}).`);
+      notifyRole('rrhh', `${u.name} ha solicitado una ausencia (${type}).`, 'alert');
+      notifyRole('admin', `${u.name} ha solicitado una ausencia (${type}).`, 'alert');
+      saveDB(); closeModal(); toast('Solicitud enviada.', 'success'); renderMyAbsences(); renderSidebar();
+    };
+  });
+}
+
+// --------------------------------------------------
+// MY RANK
+// --------------------------------------------------
+function renderMyRank() {
+  const u = currentUser();
+  setTopbar('Mi rango', 'Consulta tu rango e historial de ascensos y descensos');
+  const history = [...DB.rankHistory].filter(r => r.userId === u.id).sort((a,b)=> (b.date||'').localeCompare(a.date||''));
+  $('#content').innerHTML = `
+    <div class="panel active">
+      ${panelHeader('Mi rango', 'Tu posiciÃ³n actual y el historial de cambios de rango.')}
+      <div class="stats-grid three">
+        ${statCard('Rango actual', u.rank || 'Sin rango', 'PosiciÃ³n dentro de la empresa', {icon:'badge', accent:true})}
+        ${statCard('Cambios de rango', history.length, 'Movimientos registrados', {icon:'history'})}
+        ${statCard('Estado', u.status === 'activo' ? 'Activo' : 'Inactivo', 'SituaciÃ³n laboral', {icon:'shield'})}
+      </div>
+      <div class="card">
+        <div class="card-header"><div><div class="card-title">Historial de ascensos y descensos</div><div class="card-sub">Registro de cambios de rango</div></div></div>
+        <div class="card-body no-pad">
+          <div class="table-wrap"><table class="data-table">
+            <thead><tr><th>Fecha</th><th>Rango anterior</th><th>Nuevo rango</th><th>Motivo</th><th>Gestionado por</th></tr></thead>
+            <tbody>
+              ${history.length ? history.map(h => `
+                <tr>
+                  <td>${escapeHTML(fmtDate(h.date))}</td>
+                  <td>${escapeHTML(h.from || 'â€”')}</td>
+                  <td><strong>${escapeHTML(h.to || 'â€”')}</strong></td>
+                  <td>${escapeHTML(h.reason || 'â€”')}</td>
+                  <td>${escapeHTML(h.by || 'â€”')}</td>
+                </tr>`).join('') : emptyRow(5,'No hay cambios de rango registrados.')}
+            </tbody>
+          </table></div>
+        </div>
+      </div>
+    </div>`;
+}
+
+// --------------------------------------------------
+// MY INFRACTIONS
+// --------------------------------------------------
+function renderMyInfractions() {
+  const u = currentUser();
+  setTopbar('Infracciones', 'Consulta strikes y faltas');
+  const mine = [...DB.infractions].filter(i => i.userId === u.id).sort((a,b)=> (b.date||'').localeCompare(a.date||''));
+  $('#content').innerHTML = `
+    <div class="panel active">
+      ${panelHeader('Mis infracciones', 'Consulta tus strikes y faltas registradas.')}
+      <div class="stats-grid three">
+        ${statCard('Total', mine.length, 'Infracciones registradas', {icon:'alert', accent: mine.length>0})}
+        ${statCard('Leves', mine.filter(i=>i.severity==='leve').length, 'Faltas leves', {icon:'alert'})}
+        ${statCard('Graves/Medias', mine.filter(i=>i.severity==='grave'||i.severity==='media').length, 'Requieren atenciÃ³n', {icon:'alert'})}
+      </div>
+      <div class="card">
+        <div class="card-header"><div><div class="card-title">Registro de infracciones</div><div class="card-sub">Strikes y faltas</div></div></div>
+        <div class="card-body no-pad">
+          <div class="table-wrap"><table class="data-table">
+            <thead><tr><th>Fecha</th><th>Tipo</th><th>Severidad</th><th>DescripciÃ³n</th><th>Registrada por</th></tr></thead>
+            <tbody>
+              ${mine.length ? mine.map(i => `
+                <tr>
+                  <td>${escapeHTML(fmtDate(i.date))}</td>
+                  <td>${escapeHTML(i.type)}</td>
+                  <td>${statusBadge(i.severity)}</td>
+                  <td>${escapeHTML(i.description||'â€”')}</td>
+                  <td>${escapeHTML(i.createdBy||'â€”')}</td>
+                </tr>`).join('') : emptyRow(5,'No tienes infracciones registradas.')}
+            </tbody>
+          </table></div>
+        </div>
+      </div>
+    </div>`;
+}
+
+// --------------------------------------------------
+// MY BONUSES
+// --------------------------------------------------
+function renderMyBonuses() {
+  const u = currentUser();
+  setTopbar('Bonificaciones', 'Consulta si tienes bono semanal');
+  const mine = [...DB.bonuses].filter(b => b.userId === u.id).sort((a,b)=> (b.date||'').localeCompare(a.date||''));
+  const thisWeek = mine.filter(b => b.week === weekLabel(new Date()));
+  const weekTotal = thisWeek.reduce((s,b)=>s+Number(b.amount||0),0);
+  $('#content').innerHTML = `
+    <div class="panel active">
+      ${panelHeader('Mis bonificaciones', 'Consulta tus bonos semanales y recompensas.')}
+      <div class="stats-grid three">
+        ${statCard('Bono esta semana', fmtMoney(weekTotal), thisWeek.length ? 'Tienes bonificaciÃ³n activa' : 'Sin bono esta semana', {icon:'star', accent: weekTotal>0, money:true})}
+        ${statCard('Bonos recibidos', mine.length, 'Total histÃ³rico', {icon:'star'})}
+        ${statCard('Total acumulado', fmtMoney(mine.reduce((s,b)=>s+Number(b.amount||0),0)), 'Suma de bonificaciones', {icon:'money', money:true})}
+      </div>
+      <div class="card">
+        <div class="card-header"><div><div class="card-title">Historial de bonificaciones</div><div class="card-sub">Bonos concedidos</div></div></div>
+        <div class="card-body no-pad">
+          <div class="table-wrap"><table class="data-table">
+            <thead><tr><th>Fecha</th><th>Semana</th><th>Importe</th><th>Motivo</th><th>Concedido por</th></tr></thead>
+            <tbody>
+              ${mine.length ? mine.map(b => `
+                <tr>
+                  <td>${escapeHTML(fmtDate(b.date))}</td>
+                  <td>${escapeHTML(b.week||'â€”')}</td>
+                  <td><strong>${fmtMoney(b.amount)}</strong></td>
+                  <td>${escapeHTML(b.reason||'â€”')}</td>
+                  <td>${escapeHTML(b.createdBy||'â€”')}</td>
+                </tr>`).join('') : emptyRow(5,'No tienes bonificaciones registradas.')}
+            </tbody>
+          </table></div>
+        </div>
+      </div>
+    </div>`;
+}
+
+
+// --------------------------------------------------
+// ANNOUNCEMENTS (read)
+// --------------------------------------------------
+function renderAnnouncements() {
+  const u = currentUser();
+  setTopbar('Comunicados', 'Lee circulares y anuncios de la empresa');
+  const list = [...DB.announcements].sort((a,b)=> (b.date||'').localeCompare(a.date||''));
+  $('#content').innerHTML = `
+    <div class="panel active">
+      ${panelHeader('Comunicados internos', 'Circulares y anuncios oficiales de Down Town Cab Co.')}
+      <div class="card">
+        <div class="card-header"><div><div class="card-title">TablÃ³n de comunicados</div><div class="card-sub">${list.length} comunicado(s)</div></div></div>
+        <div class="item-list">
+          ${list.length ? list.map(a => `
+            <div class="list-item" style="display:block;">
+              <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom:8px;">
+                <div class="list-item-title" style="font-size:16px;">${escapeHTML(a.title)}</div>
+                <span class="badge badge-gray">${escapeHTML(a.audience === 'todos' ? 'General' : a.audience)}</span>
+              </div>
+              <div class="list-item-meta">${escapeHTML(fmtDateTime(a.date))} Â· ${escapeHTML(a.author || 'DirecciÃ³n')}</div>
+              <div class="list-item-body">${escapeHTML(a.body).replace(/\n/g,'<br>')}</div>
+            </div>`).join('') : `<div class="list-empty">No hay comunicados publicados.</div>`}
+        </div>
+      </div>
+    </div>`;
+}
+
+// --------------------------------------------------
+// NOTIFICATIONS
+// --------------------------------------------------
+function renderNotifications() {
+  const u = currentUser();
+  setTopbar('Notificaciones', 'Recibe avisos de la empresa');
+  const list = [...DB.notifications].filter(n => n.userId === u.id).sort((a,b)=> (b.date||'').localeCompare(a.date||''));
+  const unread = list.filter(n => !n.read).length;
+  $('#content').innerHTML = `
+    <div class="panel active">
+      ${panelHeader('Notificaciones', 'Avisos y actualizaciones importantes.', `
+        ${unread ? '<button class="btn btn-outline btn-sm" id="btn-mark-read">Marcar todas como leÃ­das</button>' : ''}
+      `)}
+      <div class="card">
+        <div class="card-header"><div><div class="card-title">Bandeja</div><div class="card-sub">${unread} sin leer Â· ${list.length} total</div></div></div>
+        <div class="item-list">
+          ${list.length ? list.map(n => `
+            <div class="list-item notif-item ${n.read ? '' : 'unread'}">
+              <span class="notif-dot" aria-hidden="true"></span>
+              <div style="min-width:0; flex:1;">
+                <div class="list-item-title">${escapeHTML(n.text)}</div>
+                <div class="list-item-meta">${escapeHTML(fmtDateTime(n.date))}</div>
+              </div>
+              ${!n.read ? `<button class="btn btn-outline btn-sm" data-read-notif="${n.id}">LeÃ­da</button>` : '<span class="badge badge-gray">LeÃ­da</span>'}
+            </div>`).join('') : `<div class="list-empty">No tienes notificaciones.</div>`}
+        </div>
+      </div>
+    </div>`;
+
+  $$('#content [data-read-notif]').forEach(btn => btn.addEventListener('click', () => {
+    const n = DB.notifications.find(x => x.id === btn.dataset.readNotif);
+    if (n) { n.read = true; saveDB(); renderNotifications(); renderSidebar(); }
+  }));
+  const mark = $('#btn-mark-read');
+  if (mark) mark.addEventListener('click', () => {
+    DB.notifications.forEach(n => { if (n.userId === u.id) n.read = true; });
+    saveDB(); renderNotifications(); renderSidebar();
+  });
+}
+
+
+// --------------------------------------------------
+// HR: EMPLOYEES
+// --------------------------------------------------
+function renderHREmployees() {
+  const u = currentUser();
+  if (!isRRHH(u)) return goTo('dashboard');
+  setTopbar('Empleados', 'Crear y gestionar fichas laborales');
+  const q = ($('#hr-emp-q')?.value || '').toLowerCase();
+  const list = DB.users.filter(x => !q || [x.name,x.username,x.dni,x.rank,x.role,x.email].join(' ').toLowerCase().includes(q));
+  $('#content').innerHTML = `
+    <div class="panel active">
+      ${panelHeader('GestiÃ³n de empleados', 'Crea y gestiona fichas laborales del personal.', `<button class="btn btn-primary btn-sm" id="hr-new-emp">+ Nuevo empleado</button>`)}
+      <div class="card">
+        <div class="card-header">
+          <div><div class="card-title">Plantilla</div><div class="card-sub">${list.length} empleado(s)</div></div>
+          <input class="small-select" id="hr-emp-q" placeholder="Buscar empleado..." value="${escapeHTML(q)}" style="min-width:220px;">
+        </div>
+        <div class="card-body no-pad">
+          <div class="table-wrap"><table class="data-table">
+            <thead><tr><th>Nombre</th><th>Usuario</th><th>ID</th><th>Rango</th><th>Rol</th><th>Estado</th><th>Acciones</th></tr></thead>
+            <tbody>
+              ${list.length ? list.map(emp => `
+                <tr>
+                  <td><strong>${escapeHTML(emp.name)}</strong><div style="font-size:12px;color:#7A7974;">${escapeHTML(emp.email||'')}</div></td>
+                  <td>${escapeHTML(emp.username)}</td>
+                  <td>${escapeHTML(emp.dni||'â€”')}</td>
+                  <td>${escapeHTML(emp.rank||'â€”')}</td>
+                  <td>${roleBadge(emp.role)}</td>
+                  <td>${statusBadge(emp.status)}</td>
+                  <td><div class="action-row">
+                    <button class="btn btn-outline btn-sm" data-edit-emp="${emp.id}">Editar</button>
+                    ${emp.id !== u.id ? `<button class="btn btn-outline btn-sm" data-toggle-emp="${emp.id}">${emp.status==='activo'?'Desactivar':'Activar'}</button>` : ''}
+                  </div></td>
+                </tr>`).join('') : emptyRow(7,'No se encontraron empleados.')}
+            </tbody>
+          </table></div>
+        </div>
+      </div>
+    </div>`;
+
+  $('#hr-new-emp').addEventListener('click', () => openEmployeeModal());
+  $$('#content [data-edit-emp]').forEach(b => b.addEventListener('click', () => openEmployeeModal(b.dataset.editEmp)));
+  $$('#content [data-toggle-emp]').forEach(b => b.addEventListener('click', () => {
+    const emp = DB.users.find(x=>x.id===b.dataset.toggleEmp); if (!emp) return;
+    emp.status = emp.status === 'activo' ? 'inactivo' : 'activo';
+    logAudit('Estado de empleado', `${emp.name} marcado como ${emp.status}.`);
+    saveDB(); renderHREmployees(); toast('Estado actualizado.', 'success');
+  }));
+  const s = $('#hr-emp-q'); s.addEventListener('input', debounce(()=>renderHREmployees(), 250));
+}
+
+function openEmployeeModal(id) {
+  const u = currentUser();
+  const emp = id ? DB.users.find(x=>x.id===id) : null;
+  const isNew = !emp;
+  openModal({
+    title: isNew ? 'Nuevo empleado' : 'Editar empleado',
+    sub: isNew ? 'Crea una ficha laboral nueva.' : 'Actualiza la ficha laboral.',
+    wide: true,
+    body: `
+      <div class="form-grid">
+        <div class="field"><label>Nombre completo</label><input id="em-name" value="${escapeHTML(emp?.name||'')}"></div>
+        <div class="field"><label>Usuario</label><input id="em-user" value="${escapeHTML(emp?.username||'')}"></div>
+        <div class="field"><label>ContraseÃ±a ${isNew?'':'(dejar en blanco para no cambiar)'}</label><input id="em-pass" type="text" value="${isNew ? 'dtc123' : ''}" placeholder="${isNew?'':'Sin cambios'}"></div>
+        <div class="field"><label>DNI / Identificador</label><input id="em-dni" value="${escapeHTML(emp?.dni||'')}"></div>
+        <div class="field"><label>TelÃ©fono</label><input id="em-phone" value="${escapeHTML(emp?.phone||'')}"></div>
+        <div class="field"><label>Correo</label><input id="em-email" value="${escapeHTML(emp?.email||'')}"></div>
+        <div class="field"><label>Rango</label><input id="em-rank" value="${escapeHTML(emp?.rank||'Conductor Junior')}"></div>
+        <div class="field"><label>Rol del sistema</label>
+          <select id="em-role">
+            <option value="empleado" ${emp?.role==='empleado'?'selected':''}>Empleado</option>
+            <option value="rrhh" ${emp?.role==='rrhh'?'selected':''}>RRHH</option>
+            <option value="admin" ${emp?.role==='admin'?'selected':''}>Admin</option>
+          </select>
+        </div>
+        <div class="field"><label>Estado</label>
+          <select id="em-status">
+            <option value="activo" ${emp?.status!=='inactivo'?'selected':''}>Activo</option>
+            <option value="inactivo" ${emp?.status==='inactivo'?'selected':''}>Inactivo</option>
+          </select>
+        </div>
+        <div class="field"><label>Fecha de incorporaciÃ³n</label><input id="em-joined" type="date" value="${escapeHTML(emp?.joined||todayISO())}"></div>
+        <div class="field full"><label>Bio / nota</label><textarea id="em-bio">${escapeHTML(emp?.bio||'')}</textarea></div>
+      </div>
+      ${!isAdmin(u) ? '<div class="section-note mt-16">Como RRHH puedes gestionar fichas, pero los cambios de rol sensibles deben coordinarse con AdministraciÃ³n.</div>' : ''}
+    `,
+    footer: `<button class="btn btn-outline btn-sm" id="em-cancel">Cancelar</button><button class="btn btn-primary btn-sm" id="em-save">${isNew?'Crear empleado':'Guardar cambios'}</button>`
+  });
+  $('#em-cancel').onclick = closeModal;
+  $('#em-save').onclick = () => {
+    const name = $('#em-name').value.trim();
+    const username = $('#em-user').value.trim().toLowerCase();
+    const password = $('#em-pass').value;
+    const dni = $('#em-dni').value.trim();
+    const phone = $('#em-phone').value.trim();
+    const email = $('#em-email').value.trim();
+    const rank = $('#em-rank').value.trim();
+    const role = $('#em-role').value;
+    const status = $('#em-status').value;
+    const joined = $('#em-joined').value || todayISO();
+    const bio = $('#em-bio').value.trim();
+    if (!name || !username) { toast('Nombre y usuario son obligatorios.', 'error'); return; }
+    if (isNew && !password) { toast('La contraseÃ±a es obligatoria para nuevos empleados.', 'error'); return; }
+    const dup = DB.users.find(x => x.username.toLowerCase() === username && x.id !== (emp?.id));
+    if (dup) { toast('Ese nombre de usuario ya existe.', 'error'); return; }
+    if (isNew) {
+      const newUser = { id: uid('u'), username, password, name, dni, phone, email, role, rank, photo:'', status, joined, bio };
+      DB.users.push(newUser);
+      notify(newUser.id, 'Tu cuenta en Down Town Cab Co. ha sido creada. Bienvenido/a.', 'info');
+      logAudit('Empleado creado', `Se creÃ³ la ficha de ${name} (${username}).`);
+    } else {
+      Object.assign(emp, { name, username, dni, phone, email, role, rank, status, joined, bio });
+      if (password) emp.password = password;
+      logAudit('Empleado actualizado', `Se actualizÃ³ la ficha de ${name}.`);
+    }
+    saveDB(); closeModal(); toast(isNew ? 'Empleado creado.' : 'Empleado actualizado.', 'success'); renderHREmployees();
+  };
+}
+
+// --------------------------------------------------
+// HR: HIRING
+// --------------------------------------------------
+function renderHRHiring() {
+  const u = currentUser();
+  if (!isRRHH(u)) return goTo('dashboard');
+  setTopbar('Contrataciones', 'Registrar nuevas incorporaciones');
+  const recent = [...DB.users].sort((a,b)=> (b.joined||'').localeCompare(a.joined||'')).slice(0,8);
+  $('#content').innerHTML = `
+    <div class="panel active">
+      ${panelHeader('Contrataciones', 'Registra nuevas incorporaciones a la empresa.', `<button class="btn btn-primary btn-sm" id="hr-hire-btn">+ Registrar incorporaciÃ³n</button>`)}
+      <div class="grid-2 equal">
+        <div class="card">
+          <div class="card-header"><div><div class="card-title">Nueva incorporaciÃ³n</div><div class="card-sub">Alta rÃ¡pida de personal</div></div></div>
+          <div class="card-body">
+            <p style="font-size:14px; color:#5E5D58; line-height:1.8; margin-bottom:18px;">Registra un nuevo miembro del equipo creando su ficha laboral, usuario de acceso y rango inicial. El empleado podrÃ¡ entrar al portal con sus credenciales.</p>
+            <button class="btn btn-primary btn-sm" id="hr-hire-btn-2">Crear ficha de empleado</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div><div class="card-title">Ãšltimas incorporaciones</div><div class="card-sub">Ingresos recientes</div></div></div>
+          <div class="item-list">
+            ${recent.map(emp => `
+              <div class="list-item">
+                <div>
+                  <div class="list-item-title">${escapeHTML(emp.name)}</div>
+                  <div class="list-item-meta">${escapeHTML(emp.rank||'Sin rango')} Â· ${escapeHTML(fmtDate(emp.joined))}</div>
+                </div>
+                ${roleBadge(emp.role)}
+              </div>`).join('')}
+          </div>
+        </div>
+      </div>
+    </div>`;
+  $('#hr-hire-btn').addEventListener('click', () => openEmployeeModal());
+  $('#hr-hire-btn-2').addEventListener('click', () => openEmployeeModal());
+}
+
+
+// --------------------------------------------------
+// HR: RANKS
+// --------------------------------------------------
+function renderHRRanks() {
+  const u = currentUser(); if (!isRRHH(u)) return goTo('dashboard');
+  setTopbar('Rangos', 'Gestionar ascensos y descensos');
+  const history = [...DB.rankHistory].sort((a,b)=> (b.date||'').localeCompare(a.date||''));
+  $('#content').innerHTML = `
+    <div class="panel active">
+      ${panelHeader('GestiÃ³n de rangos', 'Gestiona ascensos y descensos del personal.', `<button class="btn btn-primary btn-sm" id="rk-new">+ Registrar cambio</button>`)}
+      <div class="card">
+        <div class="card-header"><div><div class="card-title">Historial de rangos</div><div class="card-sub">${history.length} movimiento(s)</div></div></div>
+        <div class="card-body no-pad"><div class="table-wrap"><table class="data-table">
+          <thead><tr><th>Fecha</th><th>Empleado</th><th>Anterior</th><th>Nuevo</th><th>Motivo</th><th>Por</th></tr></thead>
+          <tbody>
+            ${history.length ? history.map(h => `
+              <tr>
+                <td>${escapeHTML(fmtDate(h.date))}</td>
+                <td>${escapeHTML(userName(h.userId))}</td>
+                <td>${escapeHTML(h.from||'â€”')}</td>
+                <td><strong>${escapeHTML(h.to||'â€”')}</strong></td>
+                <td>${escapeHTML(h.reason||'â€”')}</td>
+                <td>${escapeHTML(h.by||'â€”')}</td>
+              </tr>`).join('') : emptyRow(6,'No hay cambios de rango registrados.')}
+          </tbody>
+        </table></div></div>
+      </div>
+    </div>`;
+  $('#rk-new').addEventListener('click', () => {
+    const opts = DB.users.map(x=>`<option value="${x.id}">${escapeHTML(x.name)} (${escapeHTML(x.rank||'Sin rango')})</option>`).join('');
+    openModal({
+      title: 'Registrar cambio de rango',
+      sub: 'Asciende o desciende a un empleado.',
+      body: `
+        <div class="form-grid">
+          <div class="field full"><label>Empleado</label><select id="rk-user">${opts}</select></div>
+          <div class="field"><label>Rango anterior</label><input id="rk-from" placeholder="Se rellena automÃ¡ticamente"></div>
+          <div class="field"><label>Nuevo rango</label><input id="rk-to" placeholder="Ej: Conductor Senior"></div>
+          <div class="field full"><label>Motivo</label><textarea id="rk-reason" placeholder="Motivo del cambio"></textarea></div>
+          <div class="field"><label>Fecha</label><input id="rk-date" type="date" value="${todayISO()}"></div>
+        </div>`,
+      footer: `<button class="btn btn-outline btn-sm" id="rk-cancel">Cancelar</button><button class="btn btn-primary btn-sm" id="rk-save">Guardar cambio</button>`
+    });
+    const sync = () => { const emp = DB.users.find(x=>x.id===$('#rk-user').value); $('#rk-from').value = emp?.rank || ''; };
+    $('#rk-user').addEventListener('change', sync); sync();
+    $('#rk-cancel').onclick = closeModal;
+    $('#rk-save').onclick = () => {
+      const userId = $('#rk-user').value;
+      const from = $('#rk-from').value.trim();
+      const to = $('#rk-to').value.trim();
+      const reason = $('#rk-reason').value.trim();
+      const date = $('#rk-date').value || todayISO();
+      if (!to) { toast('Indica el nuevo rango.', 'error'); return; }
+      const emp = DB.users.find(x=>x.id===userId);
+      DB.rankHistory.unshift({ id: uid('rk'), userId, from, to, reason, date, by: u.name });
+      if (emp) { emp.rank = to; notify(emp.id, `Tu rango ha sido actualizado a: ${to}.`, 'info'); }
+      logAudit('Cambio de rango', `${emp?.name||'Empleado'}: ${from||'â€”'} â†’ ${to}.`);
+      saveDB(); closeModal(); toast('Cambio de rango registrado.', 'success'); renderHRRanks();
+    };
+  });
+}
+
+// --------------------------------------------------
+// HR: INFRACTIONS
+// --------------------------------------------------
+function renderHRInfractions() {
+  const u = currentUser(); if (!isRRHH(u)) return goTo('dashboard');
+  setTopbar('Infracciones', 'Registrar strikes y faltas');
+  const list = [...DB.infractions].sort((a,b)=> (b.date||'').localeCompare(a.date||''));
+  $('#content').innerHTML = `
+    <div class="panel active">
+      ${panelHeader('Infracciones', 'Registra strikes y faltas al personal.', `<button class="btn btn-primary btn-sm" id="inf-new">+ Registrar infracciÃ³n</button>`)}
+      <div class="card">
+        <div class="card-header"><div><div class="card-title">Registro de infracciones</div><div class="card-sub">${list.length} registro(s)</div></div></div>
+        <div class="card-body no-pad"><div class="table-wrap"><table class="data-table">
+          <thead><tr><th>Fecha</th><th>Empleado</th><th>Tipo</th><th>Severidad</th><th>DescripciÃ³n</th><th>Por</th><th></th></tr></thead>
+          <tbody>
+            ${list.length ? list.map(i => `
+              <tr>
+                <td>${escapeHTML(fmtDate(i.date))}</td>
+                <td>${escapeHTML(userName(i.userId))}</td>
+                <td>${escapeHTML(i.type)}</td>
+                <td>${statusBadge(i.severity)}</td>
+                <td>${escapeHTML(i.description||'â€”')}</td>
+                <td>${escapeHTML(i.createdBy||'â€”')}</td>
+                <td><button class="btn btn-outline btn-sm btn-icon" data-del-inf="${i.id}" title="Eliminar">âœ•</button></td>
+              </tr>`).join('') : emptyRow(7,'No hay infracciones registradas.')}
+          </tbody>
+        </table></div></div>
+      </div>
+    </div>`;
+  $('#inf-new').addEventListener('click', () => openInfractionModal());
+  $$('#content [data-del-inf]').forEach(b => b.addEventListener('click', () => {
+    if (!confirm('Â¿Eliminar esta infracciÃ³n?')) return;
+    DB.infractions = DB.infractions.filter(x=>x.id!==b.dataset.delInf);
+    logAudit('InfracciÃ³n eliminada', 'Se eliminÃ³ una infracciÃ³n.'); saveDB(); renderHRInfractions(); toast('InfracciÃ³n eliminada.', 'success');
+  }));
+}
+
+function openInfractionModal() {
+  const u = currentUser();
+  const opts = DB.users.map(x=>`<option value="${x.id}">${escapeHTML(x.name)}</option>`).join('');
+  openModal({
+    title: 'Registrar infracciÃ³n',
+    sub: 'AÃ±ade un strike o falta a un empleado.',
+    body: `
+      <div class="form-grid">
+        <div class="field"><label>Empleado</label><select id="inf-user">${opts}</select></div>
+        <div class="field"><label>Fecha</label><input id="inf-date" type="date" value="${todayISO()}"></div>
+        <div class="field"><label>Tipo</label>
+          <select id="inf-type"><option>Strike</option><option>Retraso</option><option>Falta de conducta</option><option>Incumplimiento de protocolo</option><option>Otro</option></select>
+        </div>
+        <div class="field"><label>Severidad</label>
+          <select id="inf-sev"><option value="leve">Leve</option><option value="media">Media</option><option value="grave">Grave</option></select>
+        </div>
+        <div class="field full"><label>DescripciÃ³n</label><textarea id="inf-desc" placeholder="Describe la infracciÃ³n"></textarea></div>
+      </div>`,
+    footer: `<button class="btn btn-outline btn-sm" id="inf-cancel">Cancelar</button><button class="btn btn-primary btn-sm" id="inf-save">Registrar</button>`
+  });
+  $('#inf-cancel').onclick = closeModal;
+  $('#inf-save').onclick = () => {
+    const userId = $('#inf-user').value;
+    const date = $('#inf-date').value || todayISO();
+    const type = $('#inf-type').value;
+    const severity = $('#inf-sev').value;
+    const description = $('#inf-desc').value.trim();
+    if (!description) { toast('AÃ±ade una descripciÃ³n.', 'error'); return; }
+    DB.infractions.unshift({ id: uid('inf'), userId, type, severity, description, date, createdBy: u.name });
+    notify(userId, `Se ha registrado una infracciÃ³n en tu ficha (${type}, ${severity}).`, 'alert');
+    logAudit('InfracciÃ³n registrada', `InfracciÃ³n ${type} (${severity}) para ${userName(userId)}.`);
+    saveDB(); closeModal(); toast('InfracciÃ³n registrada.', 'success'); renderHRInfractions();
+  };
+}
+
+// --------------------------------------------------
+// HR: OBSERVATIONS
+// --------------------------------------------------
+function renderHRObservations() {
+  const u = currentUser(); if (!isRRHH(u)) return goTo('dashboard');
+  setTopbar('Observaciones', 'AÃ±adir notas internas privadas');
+  const list = [...DB.observations].sort((a,b)=> (b.date||'').localeCompare(a.date||''));
+  $('#content').innerHTML = `
+    <div class="panel active">
+      ${panelHeader('Observaciones internas', 'Notas privadas sobre empleados (solo RRHH/Admin).', `<button class="btn btn-primary btn-sm" id="obs-new">+ Nueva observaciÃ³n</button>`)}
+      <div class="card">
+        <div class="card-header"><div><div class="card-title">Notas privadas</div><div class="card-sub">${list.length} observaciÃ³n(es)</div></div></div>
+        <div class="item-list">
+          ${list.length ? list.map(o => `
+            <div class="list-item">
+              <div style="min-width:0; flex:1;">
+                <div class="list-item-title">${escapeHTML(userName(o.userId))}</div>
+                <div class="list-item-meta">${escapeHTML(fmtDate(o.date))} Â· Por ${escapeHTML(o.by||'â€”')}</div>
+                <div class="list-item-body">${escapeHTML(o.text)}</div>
+              </div>
+              <button class="btn btn-outline btn-sm btn-icon" data-del-obs="${o.id}" title="Eliminar">âœ•</button>
+            </div>`).join('') : `<div class="list-empty">No hay observaciones registradas.</div>`}
+        </div>
+      </div>
+    </div>`;
+  $('#obs-new').addEventListener('click', () => {
+    const opts = DB.users.map(x=>`<option value="${x.id}">${escapeHTML(x.name)}</option>`).join('');
+    openModal({
+      title: 'Nueva observaciÃ³n',
+      sub: 'Nota interna privada.',
+      body: `
+        <div class="form-grid">
+          <div class="field"><label>Empleado</label><select id="obs-user">${opts}</select></div>
+          <div class="field"><label>Fecha</label><input id="obs-date" type="date" value="${todayISO()}"></div>
+          <div class="field full"><label>ObservaciÃ³n</label><textarea id="obs-text" placeholder="Escribe la nota interna..."></textarea></div>
+        </div>`,
+      footer: `<button class="btn btn-outline btn-sm" id="obs-cancel">Cancelar</button><button class="btn btn-primary btn-sm" id="obs-save">Guardar</button>`
+    });
+    $('#obs-cancel').onclick = closeModal;
+    $('#obs-save').onclick = () => {
+      const userId = $('#obs-user').value;
+      const date = $('#obs-date').value || todayISO();
+      const text = $('#obs-text').value.trim();
+      if (!text) { toast('Escribe una observaciÃ³n.', 'error'); return; }
+      DB.observations.unshift({ id: uid('obs'), userId, text, date, by: u.name, private: true });
+      logAudit('ObservaciÃ³n aÃ±adida', `ObservaciÃ³n interna sobre ${userName(userId)}.`);
+      saveDB(); closeModal(); toast('ObservaciÃ³n guardada.', 'success'); renderHRObservations();
+    };
+  });
+  $$('#content [data-del-obs]').forEach(b => b.addEventListener('click', () => {
+    if (!confirm('Â¿Eliminar esta observaciÃ³n?')) return;
+    DB.observations = DB.observations.filter(x=>x.id!==b.dataset.delObs);
+    saveDB(); renderHRObservations(); toast('ObservaciÃ³n eliminada.', 'success');
+  }));
+}
+
+// --------------------------------------------------
+// HR: ABSENCES APPROVAL
+// --------------------------------------------------
+function renderHRAbsences() {
+  const u = currentUser(); if (!isRRHH(u)) return goTo('dashboard');
+  setTopbar('Ausencias', 'Aprobar o denegar solicitudes');
+  const list = [...DB.absences].sort((a,b)=> (b.createdAt||'').localeCompare(a.createdAt||''));
+  $('#content').innerHTML = `
+    <div class="panel active">
+      ${panelHeader('Solicitudes de ausencia', 'Revisa y gestiona las solicitudes del personal.')}
+      <div class="card">
+        <div class="card-header"><div><div class="card-title">Solicitudes</div><div class="card-sub">${list.filter(a=>a.status==='pendiente').length} pendiente(s)</div></div></div>
+        <div class="card-body no-pad"><div class="table-wrap"><table class="data-table">
+          <thead><tr><th>Empleado</th><th>Tipo</th><th>Desde</th><th>Hasta</th><th>Motivo</th><th>Estado</th><th>AcciÃ³n</th></tr></thead>
+          <tbody>
+            ${list.length ? list.map(a => `
+              <tr>
+                <td>${escapeHTML(userName(a.userId))}</td>
+                <td>${escapeHTML(a.type)}</td>
+                <td>${escapeHTML(fmtDate(a.from))}</td>
+                <td>${escapeHTML(fmtDate(a.to))}</td>
+                <td>${escapeHTML(a.reason||'â€”')}</td>
+                <td>${statusBadge(a.status)}</td>
+                <td>
+                  ${a.status === 'pendiente' ? `
+                    <div class="action-row">
+                      <button class="btn btn-success btn-sm" data-abs-ok="${a.id}">Aprobar</button>
+                      <button class="btn btn-danger btn-sm" data-abs-no="${a.id}">Denegar</button>
+                    </div>` : `<span class="muted" style="font-size:12px;">${escapeHTML(a.resolvedBy||'')}</span>`}
+                </td>
+              </tr>`).join('') : emptyRow(7,'No hay solicitudes de ausencia.')}
+          </tbody>
+        </table></div></div>
+      </div>
+    </div>`;
+  $$('#content [data-abs-ok]').forEach(b => b.addEventListener('click', () => resolveAbsence(b.dataset.absOk, 'aprobada')));
+  $$('#content [data-abs-no]').forEach(b => b.addEventListener('click', () => resolveAbsence(b.dataset.absNo, 'denegada')));
+}
+function resolveAbsence(id, status) {
+  const u = currentUser();
+  const a = DB.absences.find(x=>x.id===id); if (!a) return;
+  a.status = status; a.resolvedBy = u.name; a.resolvedAt = nowISO();
+  notify(a.userId, `Tu solicitud de ausencia (${a.type}, ${fmtDate(a.from)}) ha sido ${status}.`, status==='aprobada'?'info':'alert');
+  logAudit('Ausencia ' + status, `${u.name} marcÃ³ como ${status} la ausencia de ${userName(a.userId)}.`);
+  saveDB(); toast('Solicitud ' + status + '.', 'success'); renderHRAbsences(); renderSidebar();
+}
+
+// --------------------------------------------------
+// HR: BONUSES
+// --------------------------------------------------
+function renderHRBonuses() {
+  const u = currentUser(); if (!isRRHH(u)) return goTo('dashboard');
+  setTopbar('Bonificaciones', 'Conceder bonos semanales');
+  const list = [...DB.bonuses].sort((a,b)=> (b.date||'').localeCompare(a.date||''));
+  $('#content').innerHTML = `
+    <div class="panel active">
+      ${panelHeader('Bonificaciones', 'Concede bonos semanales al personal.', `<button class="btn btn-primary btn-sm" id="bon-new">+ Conceder bono</button>`)}
+      <div class="card">
+        <div class="card-header"><div><div class="card-title">Bonos concedidos</div><div class="card-sub">${list.length} registro(s)</div></div></div>
+        <div class="card-body no-pad"><div class="table-wrap"><table class="data-table">
+          <thead><tr><th>Fecha</th><th>Empleado</th><th>Semana</th><th>Importe</th><th>Motivo</th><th>Por</th></tr></thead>
+          <tbody>
+            ${list.length ? list.map(b => `
+              <tr>
+                <td>${escapeHTML(fmtDate(b.date))}</td>
+                <td>${escapeHTML(userName(b.userId))}</td>
+                <td>${escapeHTML(b.week||'â€”')}</td>
+                <td><strong>${fmtMoney(b.amount)}</strong></td>
+                <td>${escapeHTML(b.reason||'â€”')}</td>
+                <td>${escapeHTML(b.createdBy||'â€”')}</td>
+              </tr>`).join('') : emptyRow(6,'No hay bonificaciones registradas.')}
+          </tbody>
+        </table></div></div>
+      </div>
+    </div>`;
+  $('#bon-new').addEventListener('click', () => {
+    const opts = DB.users.map(x=>`<option value="${x.id}">${escapeHTML(x.name)}</option>`).join('');
+    openModal({
+      title: 'Conceder bonificaciÃ³n',
+      sub: 'Asigna un bono semanal a un empleado.',
+      body: `
+        <div class="form-grid">
+          <div class="field"><label>Empleado</label><select id="bon-user">${opts}</select></div>
+          <div class="field"><label>Importe (â‚¬)</label><input id="bon-amount" type="number" min="0" step="0.01" value="100"></div>
+          <div class="field"><label>Semana</label><input id="bon-week" value="${weekLabel(new Date())}"></div>
+          <div class="field"><label>Fecha</label><input id="bon-date" type="date" value="${todayISO()}"></div>
+          <div class="field full"><label>Motivo</label><textarea id="bon-reason" placeholder="Motivo del bono"></textarea></div>
+        </div>`,
+      footer:`<button class="btn btn-outline btn-sm" id="bon-cancel">Cancelar</button><button class="btn btn-primary btn-sm" id="bon-save">Conceder bono</button>`
+    });
+    $('#bon-cancel').onclick = closeModal;
+    $('#bon-save').onclick = () => {
+      const userId = $('#bon-user').value;
+      const amount = parseFloat($('#bon-amount').value||'0');
+      const week = $('#bon-week').value.trim() || weekLabel(new Date());
+      const date = $('#bon-date').value || todayISO();
+      const reason = $('#bon-reason').value.trim();
+      if (!(amount > 0)) { toast('Indica un importe vÃ¡lido.', 'error'); return; }
+      DB.bonuses.unshift({ id: uid('bon'), userId, amount, reason, week, date, createdBy: u.name });
+      notify(userId, `Has recibido una bonificaciÃ³n de ${fmtMoney(amount)} (${week}).`, 'info');
+      logAudit('BonificaciÃ³n concedida', `Bono de ${fmtMoney(amount)} para ${userName(userId)}.`);
+      saveDB(); closeModal(); toast('BonificaciÃ³n concedida.', 'success'); renderHRBonuses();
+    };
+  });
+}
+
+// --------------------------------------------------
+// HR: ACTIVITIES (all staff)
+// --------------------------------------------------
+function renderHRActivities() {
+  const u = currentUser(); if (!isRRHH(u)) return goTo('dashboard');
+  setTopbar('Actividad de plantilla', 'Consultar actividad de toda la plantilla');
+  const q = ($('#hr-act-q')?.value || '').toLowerCase();
+  const list = [...DB.activities].sort((a,b)=> (b.date||'').localeCompare(a.date||''))
+    .filter(a => !q || [userName(a.userId), a.type, a.origin, a.destination, a.date, a.notes].join(' ').toLowerCase().includes(q));
+  const total = list.reduce((s,a)=>s+Number(a.amount||0),0);
+  $('#content').innerHTML = `
+    <div class="panel active">
+      ${panelHeader('Actividad de la plantilla', 'Consulta todos los servicios registrados por el equipo.')}
+      <div class="stats-grid three">
+        ${statCard('Registros', list.length, 'Servicios mostrados', {icon:'clipboard'})}
+        ${statCard('Importe total', fmtMoney(total), 'Suma de los registros mostrados', {icon:'money', money:true})}
+        ${statCard('Empleados activos', DB.users.filter(x=>x.status==='activo').length, 'En plantilla', {icon:'users'})}
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div><div class="card-title">Todos los servicios</div><div class="card-sub">Vista global</div></div>
+          <input class="small-select" id="hr-act-q" placeholder="Buscar..." value="${escapeHTML(q)}" style="min-width:220px;">
+        </div>
+        <div class="card-body no-pad"><div class="table-wrap"><table class="data-table">
+          <thead><tr><th>Fecha</th><th>Empleado</th><th>Tipo</th><th>Origen</th><th>Destino</th><th>Importe</th></tr></thead>
+          <tbody>
+            ${list.length ? list.map(a => `
+              <tr>
+                <td>${escapeHTML(fmtDate(a.date))}</td>
+                <td>${escapeHTML(userName(a.userId))}</td>
+                <td>${escapeHTML(a.type)}</td>
+                <td>${escapeHTML(a.origin||'â€”')}</td>
+                <td>${escapeHTML(a.destination||'â€”')}</td>
+                <td>${fmtMoney(a.amount)}</td>
+              </tr>`).join('') : emptyRow(6,'No hay actividades registradas.')}
+          </tbody>
+        </table></div></div>
+      </div>
+    </div>`;
+  const s = $('#hr-act-q'); s.addEventListener('input', debounce(()=>renderHRActivities(), 250));
+}
+
+// --------------------------------------------------
+// HR: ANNOUNCEMENTS (publish)
+// --------------------------------------------------
+function renderHRAnnouncements() {
+  renderAnnouncementsAdmin('Publicar comunicados', 'Publica circulares y anuncios para la plantilla.', false);
+}
+function renderAnnouncementsAdmin(title, sub, adminMode) {
+  const u = currentUser(); if (!isRRHH(u)) return goTo('dashboard');
+  setTopbar('Comunicados', sub);
+  const list = [...DB.announcements].sort((a,b)=> (b.date||'').localeCompare(a.date||''));
+  $('#content').innerHTML = `
+    <div class="panel active">
+      ${panelHeader(title, sub, `<button class="btn btn-primary btn-sm" id="ann-new">+ Nuevo comunicado</button>`)}
+      <div class="card">
+        <div class="card-header"><div><div class="card-title">Comunicados publicados</div><div class="card-sub">${list.length} comunicado(s)</div></div></div>
+        <div class="item-list">
+          ${list.length ? list.map(a => `
+            <div class="list-item">
+              <div style="min-width:0; flex:1;">
+                <div class="list-item-title">${escapeHTML(a.title)}</div>
+                <div class="list-item-meta">${escapeHTML(fmtDateTime(a.date))} Â· ${escapeHTML(a.author||'â€”')} Â· ${escapeHTML(a.audience||'todos')}</div>
+                <div class="list-item-body">${escapeHTML(a.body).slice(0,180)}${a.body.length>180?'â€¦':''}</div>
+              </div>
+              <div class="action-row">
+                <button class="btn btn-outline btn-sm" data-del-ann="${a.id}">Eliminar</button>
+              </div>
+            </div>`).join('') : `<div class="list-empty">No hay comunicados publicados.</div>`}
+        </div>
+      </div>
+    </div>`;
+  $('#ann-new').addEventListener('click', () => openAnnouncementModal());
+  $$('#content [data-del-ann]').forEach(b => b.addEventListener('click', () => {
+    if (!confirm('Â¿Eliminar este comunicado?')) return;
+    DB.announcements = DB.announcements.filter(x=>x.id!==b.dataset.delAnn);
+    logAudit('Comunicado eliminado', 'Se eliminÃ³ un comunicado.'); saveDB(); toast('Comunicado eliminado.', 'success');
+    adminMode ? renderAdminAnnouncements() : renderHRAnnouncements();
+  }));
+}
+function openAnnouncementModal() {
+  const u = currentUser();
+  openModal({
+    title: 'Nuevo comunicado',
+    sub: 'Publica un anuncio para la plantilla.',
+    wide: true,
+    body: `
+      <div class="form-grid">
+        <div class="field full"><label>TÃ­tulo</label><input id="ann-title" placeholder="TÃ­tulo del comunicado"></div>
+        <div class="field"><label>Audiencia</label>
+          <select id="ann-audience"><option value="todos">Todos</option><option value="empleados">Empleados</option><option value="rrhh">RRHH</option><option value="admin">AdministraciÃ³n</option></select>
+        </div>
+        <div class="field"><label>Fecha</label><input id="ann-date" type="datetime-local" value="${new Date().toISOString().slice(0,16)}"></div>
+        <div class="field full"><label>Mensaje</label><textarea id="ann-body" style="min-height:160px;" placeholder="Escribe el comunicado..."></textarea></div>
+      </div>`,
+    footer: `<button class="btn btn-outline btn-sm" id="ann-cancel">Cancelar</button><button class="btn btn-primary btn-sm" id="ann-save">Publicar</button>`
+  });
+  $('#ann-cancel').onclick = closeModal;
+  $('#ann-save').onclick = () => {
+    const title = $('#ann-title').value.trim();
+    const body = $('#ann-body').value.trim();
+    const audience = $('#ann-audience').value;
+    const dateVal = $('#ann-date').value;
+    if (!title || !body) { toast('TÃ­tulo y mensaje son obligatorios.', 'error'); return; }
+    const date = dateVal ? new Date(dateVal).toISOString() : nowISO();
+    DB.announcements.unshift({ id: uid('ann'), title, body, date, author: u.name, audience });
+    const targets = audience === 'todos' ? DB.users.filter(x=>x.status==='activo') : DB.users.filter(x=>x.status==='activo' && x.role===audience);
+    targets.forEach(t => notify(t.id, `Nuevo comunicado: ${title}`, 'info'));
+    logAudit('Comunicado publicado', `"${title}" (${audience}).`);
+    saveDB(); closeModal(); toast('Comunicado publicado.', 'success');
+    if (activePanel === 'admin-announcements') renderAdminAnnouncements(); else renderHRAnnouncements();
+    renderSidebar();
+  };
+}
+
+
+// --------------------------------------------------
+// ADMIN: OVERVIEW
+// --------------------------------------------------
+function renderAdminOverview() {
+  const u = currentUser(); if (!isAdmin(u)) return goTo('dashboard');
+  setTopbar('Resumen general', 'VisiÃ³n global de la empresa');
+  const active = DB.users.filter(x=>x.status==='activo').length;
+  const monthActs = DB.activities.filter(a => (a.date||'').slice(0,7) === thisMonth());
+  const monthIncome = DB.accounting.filter(m => m.type==='income' && (m.date||'').slice(0,7) === thisMonth()).reduce((s,m)=>s+Number(m.amount||0),0);
+  const monthExpense = DB.accounting.filter(m => m.type==='expense' && (m.date||'').slice(0,7) === thisMonth()).reduce((s,m)=>s+Number(m.amount||0),0);
+  const pendingAbs = DB.absences.filter(a=>a.status==='pendiente').length;
+  const recentAudit = [...DB.audit].slice(0,6);
+
+  $('#content').innerHTML = `
+    <div class="panel active">
+      ${panelHeader('Resumen general', 'Control general de la plataforma y la empresa.')}
+      <div class="stats-grid">
+        ${statCard('Empleados activos', active, `de ${DB.users.length} en total`, {icon:'users'})}
+        ${statCard('Servicios del mes', monthActs.length, 'Registrados por la plantilla', {icon:'activity'})}
+        ${statCard('Beneficio del mes', fmtMoney(monthIncome - monthExpense), 'Ingresos menos gastos', {icon:'money', money:true, accent:(monthIncome-monthExpense)>=0})}
+        ${statCard('Ausencias pendientes', pendingAbs, 'Por revisar', {icon:'calendar', accent: pendingAbs>0})}
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header"><div><div class="card-title">Estado de la empresa</div><div class="card-sub">Indicadores rÃ¡pidos</div></div></div>
+          <div class="card-body">
+            <div class="info-grid">
+              <div class="info-item"><span class="info-label">CEO</span><div class="info-value">${escapeHTML(DB.settings.ceo || 'Frank Tower')}</div></div>
+              <div class="info-item"><span class="info-label">Empresa</span><div class="info-value">${escapeHTML(DB.settings.companyName || 'Down Town Cab Co.')}</div></div>
+              <div class="info-item"><span class="info-label">VehÃ­culos en flota</span><div class="info-value">${DB.fleet.length}</div></div>
+              <div class="info-item"><span class="info-label">Operativos</span><div class="info-value">${DB.fleet.filter(v=>v.status==='operativo').length}</div></div>
+              <div class="info-item"><span class="info-label">Ingresos del mes</span><div class="info-value">${fmtMoney(monthIncome)}</div></div>
+              <div class="info-item"><span class="info-label">Gastos del mes</span><div class="info-value">${fmtMoney(monthExpense)}</div></div>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div><div class="card-title">Actividad reciente</div><div class="card-sub">Ãšltimas acciones del sistema</div></div><button class="btn btn-outline btn-sm" data-goto="admin-audit">Ver auditorÃ­a</button></div>
+          <div class="item-list">
+            ${recentAudit.map(a => `
+              <div class="list-item">
+                <div style="min-width:0;">
+                  <div class="list-item-title">${escapeHTML(a.action)}</div>
+                  <div class="list-item-meta">${escapeHTML(a.user)} Â· ${escapeHTML(fmtDateTime(a.date))}</div>
+                  <div class="list-item-body">${escapeHTML(a.detail||'')}</div>
+                </div>
+              </div>`).join('')}
+          </div>
+        </div>
+      </div>
+    </div>`;
+  bindGoto();
+}
+
+// --------------------------------------------------
+// ADMIN: EMPLOYEES (full control, reuses HR modal)
+// --------------------------------------------------
+function renderAdminEmployees() {
+  const u = currentUser(); if (!isAdmin(u)) return goTo('dashboard');
+  setTopbar('GestiÃ³n de empleados', 'Control completo de trabajadores');
+  // reuse HR employees UI but with delete option
+  const q = ($('#adm-emp-q')?.value || '').toLowerCase();
+  const list = DB.users.filter(x => !q || [x.name,x.username,x.dni,x.rank,x.role,x.email].join(' ').toLowerCase().includes(q));
+  $('#content').innerHTML = `
+    <div class="panel active">
+      ${panelHeader('GestiÃ³n de empleados', 'Control completo de trabajadores.', `<button class="btn btn-primary btn-sm" id="adm-new-emp">+ Nuevo empleado</button>`)}
+      <div class="card">
+        <div class="card-header">
+          <div><div class="card-title">Trabajadores</div><div class="card-sub">${list.length} registro(s)</div></div>
+          <input class="small-select" id="adm-emp-q" placeholder="Buscar..." value="${escapeHTML(q)}" style="min-width:220px;">
+        </div>
+        <div class="card-body no-pad"><div class="table-wrap"><table class="data-table">
+          <thead><tr><th>Empleado</th><th>Usuario</th><th>Rango</th><th>Rol</th><th>Estado</th><th>Acciones</th></tr></thead>
+          <tbody>
+            ${list.length ? list.map(emp => `
+              <tr>
+                <td><strong>${escapeHTML(emp.name)}</strong><div style="font-size:12px;color:#7A7974;">${escapeHTML(emp.dni||'')} Â· ${escapeHTML(emp.email||'')}</div></td>
+                <td>${escapeHTML(emp.username)}</td>
+                <td>${escapeHTML(emp.rank||'â€”')}</td>
+                <td>${roleBadge(emp.role)}</td>
+                <td>${statusBadge(emp.status)}</td>
+                <td><div class="action-row">
+                  <button class="btn btn-outline btn-sm" data-edit-emp="${emp.id}">Editar</button>
+                  ${emp.id !== u.id ? `<button class="btn btn-danger btn-sm" data-del-emp="${emp.id}">Eliminar</button>` : ''}
+                </div></td>
+              </tr>`).join('') : emptyRow(6,'No hay empleados.')}
+          </tbody>
+        </table></div></div>
+      </div>
+    </div>`;
+  $('#adm-new-emp').addEventListener('click', () => openEmployeeModal());
+  $$('#content [data-edit-emp]').forEach(b => b.addEventListener('click', () => openEmployeeModal(b.dataset.editEmp)));
+  $$('#content [data-del-emp]').forEach(b => b.addEventListener('click', () => {
+    const emp = DB.users.find(x=>x.id===b.dataset.delEmp); if (!emp) return;
+    if (!confirm(`Â¿Eliminar la ficha de ${emp.name}? Esta acciÃ³n no se puede deshacer.`)) return;
+    DB.users = DB.users.filter(x=>x.id!==emp.id);
+    logAudit('Empleado eliminado', `Se eliminÃ³ la ficha de ${emp.name}.`);
+    saveDB(); toast('Empleado eliminado.', 'success'); renderAdminEmployees();
+  }));
+  const s = $('#adm-emp-q'); s.addEventListener('input', debounce(()=>renderAdminEmployees(), 250));
+}
+
+// --------------------------------------------------
+// ADMIN: ROLES & PERMISSIONS
+// --------------------------------------------------
+function renderAdminRoles() {
+  const u = currentUser(); if (!isAdmin(u)) return goTo('dashboard');
+  setTopbar('Rangos y permisos', 'Crear rangos y configurar accesos');
+  // We'll manage ranks as a simple list stored in settings.ranks
+  DB.settings.ranks = DB.settings.ranks || ['CEO', 'Jefa de RRHH', 'Conductor Senior', 'Conductor', 'Conductor Junior'];
+  const ranks = DB.settings.ranks;
+  const perms = [
+    { name: 'Empleado', desc: 'Acceso al portal personal: dashboard, perfil, actividades, historial, ausencias, rango, infracciones, bonificaciones, comunicados y notificaciones.', color: 'gray' },
+    { name: 'Recursos Humanos', desc: 'Acceso a gestiÃ³n de empleados, contrataciones, rangos, infracciones, observaciones, ausencias, bonificaciones, actividad global y publicaciÃ³n de comunicados.', color: 'blue' },
+    { name: 'Administrador', desc: 'Control total: dashboard general, empleados, rangos y permisos, RRHH, contabilidad, analÃ­ticas web, flota, comunicados, auditorÃ­a y configuraciÃ³n.', color: 'dark' }
+  ];
+  $('#content').innerHTML = `
+    <div class="panel active">
+      ${panelHeader('Rangos y permisos', 'Configura los rangos de la empresa y revisa los niveles de acceso.')}
+      <div class="grid-2 equal">
+        <div class="card">
+          <div class="card-header"><div><div class="card-title">Rangos de la empresa</div><div class="card-sub">Lista de rangos disponibles</div></div></div>
+          <div class="card-body">
+            <div class="inline-form" style="margin-bottom:18px;">
+              <div class="field"><label>Nuevo rango</label><input id="new-rank-name" placeholder="Ej: Supervisor"></div>
+              <button class="btn btn-primary btn-sm" id="add-rank-btn">AÃ±adir</button>
+            </div>
+            <div class="item-list" style="border:1px solid #EBEAE5;">
+              ${ranks.map((r, idx) => `
+                <div class="list-item">
+                  <div class="list-item-title">${escapeHTML(r)}</div>
+                  <button class="btn btn-outline btn-sm" data-del-rank="${idx}">Quitar</button>
+                </div>`).join('')}
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div><div class="card-title">Niveles de acceso</div><div class="card-sub">Permisos por rol del sistema</div></div></div>
+          <div class="item-list">
+            ${perms.map(p => `
+              <div class="list-item" style="display:block;">
+                <div style="margin-bottom:8px;"><span class="badge badge-${p.color}">${p.name}</span></div>
+                <div class="list-item-body" style="margin-top:0;">${escapeHTML(p.desc)}</div>
+              </div>`).join('')}
+          </div>
+        </div>
+      </div>
+      <div class="section-note">Los permisos del sistema se asignan por rol (Empleado, RRHH, Admin) desde la ficha de cada trabajador. Los rangos son etiquetas laborales internas y pueden personalizarse libremente.</div>
+    </div>`;
+  $('#add-rank-btn').addEventListener('click', () => {
+    const v = $('#new-rank-name').value.trim();
+    if (!v) return;
+    if (!DB.settings.ranks.includes(v)) DB.settings.ranks.push(v);
+    logAudit('Rango creado', `Se aÃ±adiÃ³ el rango "${v}".`);
+    saveDB(); renderAdminRoles(); toast('Rango aÃ±adido.', 'success');
+  });
+  $$('#content [data-del-rank]').forEach(b => b.addEventListener('click', () => {
+    const i = Number(b.dataset.delRank);
+    const name = DB.settings.ranks[i];
+    DB.settings.ranks.splice(i,1);
+    logAudit('Rango eliminado', `Se quitÃ³ el rango "${name}".`);
+    saveDB(); renderAdminRoles();
+  }));
+}
+
+// --------------------------------------------------
+// ADMIN: HR SUPERVISION
+// --------------------------------------------------
+function renderAdminHR() {
+  const u = currentUser(); if (!isAdmin(u)) return goTo('dashboard');
+  setTopbar('Recursos Humanos', 'SupervisiÃ³n de toda la gestiÃ³n laboral');
+  const pending = DB.absences.filter(a=>a.status==='pendiente').length;
+  const lastInfs = [...DB.infractions].sort((a,b)=> (b.date||'').localeCompare(a.date||'')).slice(0,5);
+  const lastObs = [...DB.observations].sort((a,b)=> (b.date||'').localeCompare(a.date||'')).slice(0,5);
+  $('#content').innerHTML = `
+    <div class="panel active">
+      ${panelHeader('SupervisiÃ³n de RRHH', 'VisiÃ³n global de la gestiÃ³n laboral.')}
+      <div class="stats-grid">
+        ${statCard('Empleados', DB.users.length, 'Total en plantilla', {icon:'users'})}
+        ${statCard('Ausencias pendientes', pending, 'Por resolver', {icon:'calendar', accent: pending>0})}
+        ${statCard('Infracciones', DB.infractions.length, 'Registradas', {icon:'alert'})}
+        ${statCard('Bonos concedidos', DB.bonuses.length, 'Total histÃ³rico', {icon:'star'})}
+      </div>
+      <div class="grid-2 equal">
+        <div class="card">
+          <div class="card-header"><div><div class="card-title">Ãšltimas infracciones</div><div class="card-sub">Registro reciente</div></div><button class="btn btn-outline btn-sm" data-goto="hr-infractions">Gestionar</button></div>
+          <div class="item-list">
+            ${lastInfs.length ? lastInfs.map(i => `
+              <div class="list-item"><div><div class="list-item-title">${escapeHTML(userName(i.userId))} Â· ${escapeHTML(i.type)}</div><div class="list-item-meta">${escapeHTML(fmtDate(i.date))} Â· ${escapeHTML(i.severity)}</div></div>${statusBadge(i.severity)}</div>
+            `).join('') : `<div class="list-empty">Sin infracciones.</div>`}
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div><div class="card-title">Observaciones recientes</div><div class="card-sub">Notas internas</div></div><button class="btn btn-outline btn-sm" data-goto="hr-observations">Ver</button></div>
+          <div class="item-list">
+            ${lastObs.length ? lastObs.map(o => `
+              <div class="list-item"><div><div class="list-item-title">${escapeHTML(userName(o.userId))}</div><div class="list-item-meta">${escapeHTML(fmtDate(o.date))} Â· ${escapeHTML(o.by||'')}</div><div class="list-item-body">${escapeHTML(o.text).slice(0,100)}${o.text.length>100?'â€¦':''}</div></div></div>
+            `).join('') : `<div class="list-empty">Sin observaciones.</div>`}
+          </div>
+        </div>
+      </div>
+      <div class="section-note">Desde aquÃ­ puedes supervisar RRHH. Para gestionar en detalle, usa los apartados de Recursos Humanos del menÃº (visibles para cuentas RRHH) o accede con una cuenta RRHH.</div>
+    </div>`;
+  bindGoto();
+}
+
+// --------------------------------------------------
+// ADMIN: FLEET
+// --------------------------------------------------
+function renderAdminFleet() {
+  const u = currentUser(); if (!isAdmin(u)) return goTo('dashboard');
+  setTopbar('GestiÃ³n de flota', 'Administrar vehÃ­culos empresariales');
+  const list = DB.fleet;
+  $('#content').innerHTML = `
+    <div class="panel active">
+      ${panelHeader('Flota de vehÃ­culos', 'Administra los vehÃ­culos de la empresa.', `<button class="btn btn-primary btn-sm" id="fleet-new">+ Nuevo vehÃ­culo</button>`)}
+      <div class="stats-grid three">
+        ${statCard('VehÃ­culos', list.length, 'En la flota', {icon:'car'})}
+        ${statCard('Operativos', list.filter(v=>v.status==='operativo').length, 'Listos para servicio', {icon:'car'})}
+        ${statCard('En taller / baja', list.filter(v=>v.status!=='operativo').length, 'Requieren atenciÃ³n', {icon:'alert'})}
+      </div>
+      <div class="card">
+        <div class="card-header"><div><div class="card-title">VehÃ­culos</div><div class="card-sub">Listado de flota</div></div></div>
+        <div class="card-body no-pad"><div class="table-wrap"><table class="data-table">
+          <thead><tr><th>MatrÃ­cula</th><th>Modelo</th><th>Estado</th><th>Asignado a</th><th>Notas</th><th>Acciones</th></tr></thead>
+          <tbody>
+            ${list.length ? list.map(v => `
+              <tr>
+                <td><strong>${escapeHTML(v.plate)}</strong></td>
+                <td>${escapeHTML(v.model||'â€”')}</td>
+                <td>${statusBadge(v.status)}</td>
+                <td>${escapeHTML(v.assignedTo ? userName(v.assignedTo) : 'Sin asignar')}</td>
+                <td>${escapeHTML(v.notes||'â€”')}</td>
+                <td><div class="action-row">
+                  <button class="btn btn-outline btn-sm" data-edit-veh="${v.id}">Editar</button>
+                  <button class="btn btn-danger btn-sm" data-del-veh="${v.id}">Eliminar</button>
+                </div></td>
+              </tr>`).join('') : emptyRow(6,'No hay vehÃ­culos registrados.')}
+          </tbody>
+        </table></div></div>
+      </div>
+    </div>`;
+  $('#fleet-new').addEventListener('click', () => openVehicleModal());
+  $$('#content [data-edit-veh]').forEach(b => b.addEventListener('click', ()=> openVehicleModal(b.dataset.editVeh)));
+  $$('#content [data-del-veh]').forEach(b => b.addEventListener('click', ()=>{
+    if(!confirm('Â¿Eliminar este vehÃ­culo?')) return;
+    DB.fleet = DB.fleet.filter(x=>x.id!==b.dataset.delVeh);
+    logAudit('VehÃ­culo eliminado', 'Se eliminÃ³ un vehÃ­culo de la flota.'); saveDB(); renderAdminFleet(); toast('VehÃ­culo eliminado.', 'success');
+  }));
+}
+function openVehicleModal(id) {
+  const v = id ? DB.fleet.find(x=>x.id===id) : null;
+  const opts = `<option value="">Sin asignar</option>` + DB.users.map(x=>`<option value="${x.id}" ${v?.assignedTo===x.id?'selected':''}>${escapeHTML(x.name)}</option>`).join('');
+  openModal({
+    title: v ? 'Editar vehÃ­culo' : 'Nuevo vehÃ­culo',
+    sub: 'Ficha del vehÃ­culo.',
+    body: `
+      <div class="form-grid">
+        <div class="field"><label>MatrÃ­cula / ID</label><input id="veh-plate" value="${escapeHTML(v?.plate||'')}"></div>
+        <div class="field"><label>Modelo</label><input id="veh-model" value="${escapeHTML(v?.model||'')}"></div>
+        <div class="field"><label>Estado</label>
+          <select id="veh-status">
+            <option value="operativo" ${v?.status==='operativo'?'selected':''}>Operativo</option>
+            <option value="taller" ${v?.status==='taller'?'selected':''}>En taller</option>
+            <option value="baja" ${v?.status==='baja'?'selected':''}>Baja</option>
+          </select>
+        </div>
+        <div class="field"><label>Asignado a</label><select id="veh-assigned">${opts}</select></div>
+        <div class="field full"><label>Notas</label><textarea id="veh-notes">${escapeHTML(v?.notes||'')}</textarea></div>
+      </div>`,
+    footer:`<button class="btn btn-outline btn-sm" id="veh-cancel">Cancelar</button><button class="btn btn-primary btn-sm" id="veh-save">Guardar</button>`
+  });
+  $('#veh-cancel').onclick = closeModal;
+  $('#veh-save').onclick = () => {
+    const plate = $('#veh-plate').value.trim();
+    const model = $('#veh-model').value.trim();
+    const status = $('#veh-status').value;
+    const assignedTo = $('#veh-assigned').value;
+    const notes = $('#veh-notes').value.trim();
+    if (!plate) { toast('La matrÃ­cula/ID es obligatoria.', 'error'); return; }
+    if (v) { Object.assign(v, {plate, model, status, assignedTo, notes}); logAudit('VehÃ­culo actualizado', `VehÃ­culo ${plate} actualizado.`); }
+    else { DB.fleet.unshift({id:uid('veh'), plate, model, status, assignedTo, notes}); logAudit('VehÃ­culo aÃ±adido', `VehÃ­culo ${plate} aÃ±adido a la flota.`); }
+    saveDB(); closeModal(); toast('VehÃ­culo guardado.', 'success'); renderAdminFleet();
+  };
+}
+
+// --------------------------------------------------
+// ADMIN: ANNOUNCEMENTS / AUDIT / SETTINGS
+// --------------------------------------------------
+function renderAdminAnnouncements() {
+  const u = currentUser(); if (!isAdmin(u)) return goTo('dashboard');
+  renderAnnouncementsAdmin('GestiÃ³n de comunicados', 'Supervisa y publica comunicados de la empresa.', true);
+}
+
+function renderAdminAudit() {
+  const u = currentUser(); if (!isAdmin(u)) return goTo('dashboard');
+  setTopbar('AuditorÃ­a', 'Consulta las acciones realizadas en la plataforma');
+  const list = [...DB.audit].slice(0, 200);
+  $('#content').innerHTML = `
+    <div class="panel active">
+      ${panelHeader('Registro de auditorÃ­a', 'Historial de acciones realizadas en el sistema.')}
+      <div class="card">
+        <div class="card-header"><div><div class="card-title">Acciones</div><div class="card-sub">Ãšltimas ${list.length} acciones</div></div></div>
+        <div class="card-body no-pad"><div class="table-wrap"><table class="data-table">
+          <thead><tr><th>Fecha</th><th>Usuario</th><th>AcciÃ³n</th><th>Detalle</th></tr></thead>
+          <tbody>
+            ${list.length ? list.map(a => `
+              <tr>
+                <td>${escapeHTML(fmtDateTime(a.date))}</td>
+                <td>${escapeHTML(a.user)}</td>
+                <td><strong>${escapeHTML(a.action)}</strong></td>
+                <td>${escapeHTML(a.detail||'')}</td>
+              </tr>`).join('') : emptyRow(4,'No hay acciones registradas.')}
+          </tbody>
+        </table></div></div>
+      </div>
+    </div>`;
+}
+
+function renderAdminSettings() {
+  const u = currentUser(); if (!isAdmin(u)) return goTo('dashboard');
+  setTopbar('ConfiguraciÃ³n', 'Gestiona la plataforma');
+  const s = DB.settings;
+  $('#content').innerHTML = `
+    <div class="panel active">
+      ${panelHeader('ConfiguraciÃ³n', 'Ajustes generales de la plataforma.')}
+      <div class="grid-2 equal">
+        <div class="card">
+          <div class="card-header"><div><div class="card-title">Datos de la empresa</div><div class="card-sub">InformaciÃ³n general</div></div></div>
+          <div class="card-body">
+            <div class="field"><label>Nombre de la empresa</label><input id="set-name" value="${escapeHTML(s.companyName||'')}"></div>
+            <div class="field"><label>CEO</label><input id="set-ceo" value="${escapeHTML(s.ceo||'')}"></div>
+            <div class="field"><label>Discord</label><input id="set-discord" value="${escapeHTML(s.discord||'')}"></div>
+            <div class="form-actions"><button class="btn btn-primary btn-sm" id="set-save">Guardar ajustes</button></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div><div class="card-title">Herramientas</div><div class="card-sub">Mantenimiento de datos locales</div></div></div>
+          <div class="card-body">
+            <p style="font-size:14px; color:#5E5D58; line-height:1.8; margin-bottom:16px;">Esta demo guarda los datos en <strong>localStorage</strong> del navegador. Puedes exportar una copia de seguridad o reiniciar los datos de demostraciÃ³n.</p>
+            <div class="action-row">
+              <button class="btn btn-outline btn-sm" id="set-export">Exportar datos (JSON)</button>
+              <button class="btn btn-danger btn-sm" id="set-reset">Reiniciar demo</button>
+            </div>
+            <div class="divider"></div>
+            <div class="section-note">Reiniciar la demo borrarÃ¡ usuarios, actividades, contabilidad y analÃ­ticas locales de este navegador y restaurarÃ¡ los datos de ejemplo.</div>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  $('#set-save').addEventListener('click', () => {
+    DB.settings.companyName = $('#set-name').value.trim() || DB.settings.companyName;
+    DB.settings.ceo = $('#set-ceo').value.trim() || DB.settings.ceo;
+    DB.settings.discord = $('#set-discord').value.trim() || DB.settings.discord;
+    logAudit('ConfiguraciÃ³n actualizada', 'Se actualizaron los ajustes de la empresa.');
+    saveDB(); toast('Ajustes guardados.', 'success');
+  });
+  $('#set-export').addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify(DB, null, 2)], {type:'application/json'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'downtown-cab-co-backup.json';
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
+  $('#set-reset').addEventListener('click', () => {
+    if (!confirm('Â¿Reiniciar la demo? Se perderÃ¡n los datos locales.')) return;
+    localStorage.removeItem(STORE_KEY);
+    localStorage.removeItem(SESSION_KEY);
+    location.reload();
+  });
+}
+
+
+// --------------------------------------------------
+// ADMIN: ACCOUNTING
+// --------------------------------------------------
+function renderAdminAccounting() {
+  const u = currentUser(); if (!isAdmin(u)) return goTo('dashboard');
+  setTopbar('Contabilidad', 'GestiÃ³n financiera de la empresa');
+
+  const now = new Date();
+  const month = thisMonth();
+  const incomeMonth = DB.accounting.filter(m => m.type==='income' && (m.date||'').slice(0,7) === month).reduce((s,m)=>s+Number(m.amount||0),0);
+  const expenseMonth = DB.accounting.filter(m => m.type==='expense' && (m.date||'').slice(0,7) === month).reduce((s,m)=>s+Number(m.amount||0),0);
+  const net = incomeMonth - expenseMonth;
+
+  // last 15 days balance
+  const days15 = [];
+  for (let i=14;i>=0;i--) { const d=new Date(); d.setDate(d.getDate()-i); days15.push(d.toISOString().slice(0,10)); }
+  const last15 = DB.accounting.filter(m => (m.date||'') >= days15[0] && (m.date||'') <= days15[14]);
+  const last15Net = last15.filter(m=>m.type==='income').reduce((s,m)=>s+Number(m.amount||0),0) - last15.filter(m=>m.type==='expense').reduce((s,m)=>s+Number(m.amount||0),0);
+
+  const movements = [...DB.accounting].sort((a,b)=> (b.date||'').localeCompare(a.date||'') || (b.id||'').localeCompare(a.id||'')).slice(0,50);
+
+  // Monthly evolution (last 6 months)
+  const months = [];
+  for (let i=5;i>=0;i--) { const d=new Date(now.getFullYear(), now.getMonth()-i, 1); months.push(d.toISOString().slice(0,7)); }
+  const monthly = months.map(m => {
+    const inc = DB.accounting.filter(x=>x.type==='income' && (x.date||'').slice(0,7)===m).reduce((s,x)=>s+Number(x.amount||0),0);
+    const exp = DB.accounting.filter(x=>x.type==='expense' && (x.date||'').slice(0,7)===m).reduce((s,x)=>s+Number(x.amount||0),0);
+    return { m, inc, exp };
+  });
+
+  // expense distribution by category (current month, fallback all)
+  const expSource = DB.accounting.filter(x=>x.type==='expense' && (x.date||'').slice(0,7)===month);
+  const expAll = expSource.length ? expSource : DB.accounting.filter(x=>x.type==='expense');
+  const byCat = {};
+  expAll.forEach(x => { const k = x.category || 'Otros gastos'; byCat[k] = (byCat[k]||0) + Number(x.amount||0); });
+  const catEntries = Object.entries(byCat).sort((a,b)=>b[1]-a[1]);
+
+  $('#content').innerHTML = `
+    <div class="panel active">
+      ${panelHeader('Contabilidad', 'Control financiero de Down Town Cab Co.', `
+        <button class="btn btn-outline btn-sm" id="acc-export">Exportar informe</button>
+        <button class="btn btn-primary btn-sm" id="acc-new">+ Registrar movimiento</button>
+      `)}
+
+      <div class="stats-grid">
+        ${statCard('Ingresos del mes', fmtMoney(incomeMonth), 'Datos reales de contabilidad', {icon:'money', money:true})}
+        ${statCard('Gastos del mes', fmtMoney(expenseMonth), 'Datos reales de contabilidad', {icon:'money', money:true})}
+        ${statCard('Beneficio neto', fmtMoney(net), 'Ingresos menos gastos', {icon:'chart', money:true, accent: net>=0})}
+        ${statCard('Ãšltimos 15 dÃ­as', fmtMoney(last15Net), 'Balance del periodo', {icon:'history', money:true, accent: last15Net>=0})}
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header"><div><div class="card-title">Ingresos frente a gastos</div><div class="card-sub">Ãšltimos 6 meses</div></div>
+            <div class="chart-legend"><span><span class="legend-dot" style="background:#5FA882"></span>Ingresos</span><span><span class="legend-dot" style="background:#D07A6E"></span>Gastos</span></div>
+          </div>
+          <div class="card-body">
+            ${renderMonthBars(monthly)}
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div><div class="card-title">DistribuciÃ³n de gastos</div><div class="card-sub">${expSource.length ? 'Mes actual' : 'Acumulado (sin gastos este mes)'}</div></div></div>
+          <div class="card-body">
+            ${renderDonut(catEntries)}
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2 equal">
+        <div class="card">
+          <div class="card-header"><div><div class="card-title">Registrar movimiento</div><div class="card-sub">AÃ±ade un ingreso o gasto</div></div></div>
+          <div class="card-body">
+            <div class="form-grid">
+              <div class="field"><label>Tipo</label>
+                <select id="acc-type"><option value="income">Ingreso</option><option value="expense">Gasto</option></select>
+              </div>
+              <div class="field"><label>CategorÃ­a</label><select id="acc-cat"></select></div>
+              <div class="field"><label>Importe (â‚¬)</label><input id="acc-amount" type="number" min="0" step="0.01" placeholder="0.00"></div>
+              <div class="field"><label>Fecha</label><input id="acc-date" type="date" value="${todayISO()}"></div>
+              <div class="field full"><label>DescripciÃ³n</label><input id="acc-desc" placeholder="DescripciÃ³n del movimiento"></div>
+            </div>
+            <div class="form-actions"><button class="btn btn-primary btn-sm" id="acc-save">Guardar movimiento</button></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div><div class="card-title">CategorÃ­as personalizables</div><div class="card-sub">Gestiona categorÃ­as de ingresos y gastos</div></div></div>
+          <div class="card-body">
+            <div class="field"><label>Tipo</label>
+              <select id="cat-type"><option value="income">Ingresos</option><option value="expense">Gastos</option></select>
+            </div>
+            <div class="inline-form" style="margin-bottom:16px;">
+              <div class="field"><label>Nueva categorÃ­a</label><input id="cat-name" placeholder="Nombre de categorÃ­a"></div>
+              <button class="btn btn-outline btn-sm" id="cat-add">AÃ±adir</button>
+            </div>
+            <div id="cat-list" class="item-list" style="border:1px solid #EBEAE5; max-height:220px; overflow:auto;"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><div><div class="card-title">Historial de movimientos</div><div class="card-sub">Ãšltimos registros contables</div></div></div>
+        <div class="card-body no-pad"><div class="table-wrap"><table class="data-table">
+          <thead><tr><th>Fecha</th><th>Tipo</th><th>CategorÃ­a</th><th>DescripciÃ³n</th><th>Importe</th><th>Por</th><th></th></tr></thead>
+          <tbody>
+            ${movements.length ? movements.map(m => `
+              <tr>
+                <td>${escapeHTML(fmtDate(m.date))}</td>
+                <td>${m.type==='income' ? '<span class="badge badge-green">Ingreso</span>' : '<span class="badge badge-red">Gasto</span>'}</td>
+                <td>${escapeHTML(m.category||'â€”')}</td>
+                <td>${escapeHTML(m.description||'â€”')}</td>
+                <td><strong class="${m.type==='income'?'kpi-good':'kpi-bad'}">${m.type==='income'?'+':'-'} ${fmtMoney(m.amount)}</strong></td>
+                <td>${escapeHTML(m.createdBy||'â€”')}</td>
+                <td><button class="btn btn-outline btn-sm btn-icon" data-del-acc="${m.id}" title="Eliminar">âœ•</button></td>
+              </tr>`).join('') : emptyRow(7,'No hay movimientos contables registrados.')}
+          </tbody>
+        </table></div></div>
+      </div>
+    </div>`;
+
+  function syncCats() {
+    const type = $('#acc-type').value;
+    const cats = DB.categories[type] || [];
+    $('#acc-cat').innerHTML = cats.map(c=>`<option value="${escapeHTML(c)}">${escapeHTML(c)}</option>`).join('') || '<option value="General">General</option>';
+  }
+  function renderCatList() {
+    const type = $('#cat-type').value;
+    const cats = DB.categories[type] || [];
+    $('#cat-list').innerHTML = cats.length ? cats.map((c,i) => `
+      <div class="list-item"><span style="font-size:14px;">${escapeHTML(c)}</span><button class="btn btn-outline btn-sm" data-del-cat="${i}" data-cat-type="${type}">Quitar</button></div>
+    `).join('') : `<div class="list-empty">Sin categorÃ­as.</div>`;
+    $$('#cat-list [data-del-cat]').forEach(b => b.addEventListener('click', () => {
+      const t = b.dataset.catType; const idx = Number(b.dataset.delCat);
+      DB.categories[t].splice(idx,1); saveDB(); renderCatList(); syncCats();
+    }));
+  }
+  $('#acc-type').addEventListener('change', syncCats);
+  $('#cat-type').addEventListener('change', renderCatList);
+  syncCats(); renderCatList();
+
+  $('#cat-add').addEventListener('click', () => {
+    const type = $('#cat-type').value;
+    const name = $('#cat-name').value.trim();
+    if (!name) return;
+    DB.categories[type] = DB.categories[type] || [];
+    if (!DB.categories[type].includes(name)) DB.categories[type].push(name);
+    $('#cat-name').value = '';
+    saveDB(); renderCatList(); syncCats(); toast('CategorÃ­a aÃ±adida.', 'success');
+  });
+
+  $('#acc-save').addEventListener('click', () => {
+    const type = $('#acc-type').value;
+    const category = $('#acc-cat').value;
+    const amount = parseFloat($('#acc-amount').value||'0');
+    const date = $('#acc-date').value || todayISO();
+    const description = $('#acc-desc').value.trim();
+    if (!(amount > 0)) { toast('Indica un importe vÃ¡lido.', 'error'); return; }
+    DB.accounting.unshift({ id: uid('acc'), type, category, amount, date, description, createdBy: u.name });
+    logAudit('Movimiento contable', `${type==='income'?'Ingreso':'Gasto'} de ${fmtMoney(amount)} (${category}).`);
+    saveDB(); toast('Movimiento registrado.', 'success'); renderAdminAccounting();
+  });
+
+  $$('#content [data-del-acc]').forEach(b => b.addEventListener('click', () => {
+    if (!confirm('Â¿Eliminar este movimiento?')) return;
+    DB.accounting = DB.accounting.filter(x=>x.id!==b.dataset.delAcc);
+    saveDB(); toast('Movimiento eliminado.', 'success'); renderAdminAccounting();
+  }));
+
+  $('#acc-new').addEventListener('click', () => { window.scrollTo({top:0,behavior:'smooth'}); $('#acc-amount').focus(); });
+  $('#acc-export').addEventListener('click', () => exportAccounting());
+}
+
+function renderMonthBars(monthly) {
+  const max = Math.max(1, ...monthly.map(m => Math.max(m.inc, m.exp)));
+  return `
+    <div class="split-bars">
+      ${monthly.map(m => {
+        const hInc = Math.max(2, Math.round((m.inc / max) * 100));
+        const hExp = Math.max(2, Math.round((m.exp / max) * 100));
+        const label = new Date(m.m + '-01T00:00:00').toLocaleDateString('es-ES', {month:'short'});
+        return `
+          <div class="split-col">
+            <div class="split-bar-pair">
+              <div class="split-bar income" style="height:${hInc}%;" title="Ingresos: ${fmtMoney(m.inc)}"></div>
+              <div class="split-bar expense" style="height:${hExp}%;" title="Gastos: ${fmtMoney(m.exp)}"></div>
+            </div>
+            <div class="split-label">${escapeHTML(label)}</div>
+          </div>`;
+      }).join('')}
+    </div>
+    <div style="margin-top:14px; font-size:12px; color:#7A7974;">Pasa el cursor sobre las barras para ver importes.</div>`;
+}
+
+function renderDonut(entries) {
+  if (!entries.length) return `<div class="list-empty">No hay gastos registrados para mostrar.</div>`;
+  const total = entries.reduce((s, [,v])=>s+v,0) || 1;
+  const colors = ['#F2C200','#3E3D3A','#D07A6E','#5FA882','#5A8FC2','#C9A46A','#8A7AB5','#7A7974'];
+  let offset = 0;
+  const radius = 70;
+  const circ = 2 * Math.PI * radius;
+  const segments = entries.map(([name, val], i) => {
+    const frac = val / total;
+    const dash = frac * circ;
+    const seg = { name, val, color: colors[i % colors.length], dash, offset };
+    offset += dash;
+    return seg;
+  });
+  return `
+    <div class="donut-layout">
+      <div class="donut-wrap">
+        <svg viewBox="0 0 180 180" class="chart-svg" style="width:180px;height:180px;">
+          <circle cx="90" cy="90" r="${radius}" fill="none" stroke="#ECEAE5" stroke-width="22"></circle>
+          ${segments.map(s => `
+            <circle cx="90" cy="90" r="${radius}" fill="none" stroke="${s.color}" stroke-width="22"
+              stroke-dasharray="${s.dash} ${circ - s.dash}" stroke-dashoffset="${-s.offset}"
+              transform="rotate(-90 90 90)"></circle>`).join('')}
+          <text x="90" y="86" text-anchor="middle" font-family="DM Sans, sans-serif" font-size="11" fill="#7A7974">GASTOS</text>
+          <text x="90" y="106" text-anchor="middle" font-family="DM Sans, sans-serif" font-size="16" font-weight="700" fill="#141412">${escapeHTML(fmtMoney(total).replace(' â‚¬',''))}â‚¬</text>
+        </svg>
+      </div>
+      <div class="donut-legend">
+        ${segments.map(s => `
+          <div class="donut-legend-item">
+            <div class="donut-legend-name"><span class="donut-swatch" style="background:${s.color}"></span><span>${escapeHTML(s.name)}</span></div>
+            <div class="donut-legend-val">${fmtMoney(s.val)}</div>
+          </div>`).join('')}
+      </div>
+    </div>`;
+}
+
+function exportAccounting() {
+  const rows = [['Fecha','Tipo','CategorÃ­a','DescripciÃ³n','Importe','Registrado por']];
+  [...DB.accounting].sort((a,b)=> (a.date||'').localeCompare(b.date||'')).forEach(m => {
+    rows.push([m.date, m.type, m.category||'', m.description||'', String(m.amount).replace('.',','), m.createdBy||'']);
+  });
+  const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g,'""')}"`).join(';')).join('\n');
+  const blob = new Blob(["\uFEFF" + csv], {type:'text/csv;charset=utf-8;'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'contabilidad-downtown-cab-co.csv';
+  a.click();
+  URL.revokeObjectURL(a.href);
+  toast('Informe exportado (CSV).', 'success');
+}
+
+
+// --------------------------------------------------
+// ADMIN: ANALYTICS (own system)
+// --------------------------------------------------
+function getAnalytics() {
+  try { return JSON.parse(localStorage.getItem('dtc_analytics')) || { visits: [], pages: {} }; }
+  catch { return { visits: [], pages: {} }; }
+}
+
+function trackPage(pageName) {
+  try {
+    const key = 'dtc_analytics';
+    const data = getAnalytics();
+    const now = new Date().toISOString();
+    const day = now.slice(0,10);
+    const vidKey = 'dtc_vid';
+    let vid = localStorage.getItem(vidKey);
+    let unique = false;
+    if (!vid) { vid = 'v_' + Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem(vidKey, vid); unique = true; }
+    data.visits.push({
+      t: now, day, page: pageName, path: location.pathname || '/portal.html',
+      vid, unique,
+      device: /Mobi|Android/i.test(navigator.userAgent) ? 'MÃ³vil' : 'Escritorio',
+      browser: detectBrowser(),
+      ref: document.referrer || 'Directo'
+    });
+    if (data.visits.length > 3000) data.visits = data.visits.slice(-3000);
+    data.pages[pageName] = (data.pages[pageName] || 0) + 1;
+    localStorage.setItem(key, JSON.stringify(data));
+  } catch (e) { /* silent */ }
+}
+
+function detectBrowser() {
+  const ua = navigator.userAgent;
+  if (/Edg\//.test(ua)) return 'Edge';
+  if (/OPR\//.test(ua) || /Opera/.test(ua)) return 'Opera';
+  if (/Chrome\//.test(ua) && !/Edg\//.test(ua)) return 'Chrome';
+  if (/Firefox\//.test(ua)) return 'Firefox';
+  if (/Safari\//.test(ua) && !/Chrome\//.test(ua)) return 'Safari';
+  return 'Otro';
+}
+
+function renderAdminAnalytics() {
+  const u = currentUser(); if (!isAdmin(u)) return goTo('dashboard');
+  setTopbar('AnalÃ­ticas web', 'EstadÃ­sticas de visitas de la pÃ¡gina');
+  const data = getAnalytics();
+  const visits = data.visits || [];
+  const now = new Date();
+  const today = todayISO();
+  const weekAgo = new Date(); weekAgo.setDate(weekAgo.getDate()-6); const weekAgoStr = weekAgo.toISOString().slice(0,10);
+  const monthStr = thisMonth();
+
+  const total = visits.length;
+  const unique = new Set(visits.map(v=>v.vid)).size;
+  const todayCount = visits.filter(v=>v.day===today).length;
+  const weekCount = visits.filter(v=> (v.day||'') >= weekAgoStr).length;
+  const monthCount = visits.filter(v=> (v.day||'').slice(0,7) === monthStr).length;
+
+  // avg duration
+  const durs = visits.map(v=>Number(v.dur||0)).filter(n=>n>0);
+  const avgDur = durs.length ? Math.round(durs.reduce((a,b)=>a+b,0)/durs.length) : 0;
+  const avgDurFmt = avgDur ? (Math.floor(avgDur/60) + 'm ' + (avgDur%60) + 's') : 'â€”';
+
+  // top pages
+  const pageCounts = {};
+  visits.forEach(v => { const p = v.page || 'Desconocida'; pageCounts[p] = (pageCounts[p]||0)+1; });
+  const topPages = Object.entries(pageCounts).sort((a,b)=>b[1]-a[1]).slice(0,6);
+  const maxPage = topPages.length ? topPages[0][1] : 1;
+
+  // devices
+  const devCounts = {};
+  visits.forEach(v => { const d = v.device || 'Otro'; devCounts[d] = (devCounts[d]||0)+1; });
+  const devEntries = Object.entries(devCounts).sort((a,b)=>b[1]-a[1]);
+
+  // browsers
+  const brCounts = {};
+  visits.forEach(v => { const b = v.browser || 'Otro'; brCounts[b] = (brCounts[b]||0)+1; });
+  const brEntries = Object.entries(brCounts).sort((a,b)=>b[1]-a[1]);
+  const maxBr = brEntries.length ? brEntries[0][1] : 1;
+
+  // daily evolution last 14 days
+  const days = [];
+  for (let i=13;i>=0;i--) { const d=new Date(); d.setDate(d.getDate()-i); days.push(d.toISOString().slice(0,10)); }
+  const daily = days.map(day => ({ day, count: visits.filter(v=>v.day===day).length }));
+
+  $('#content').innerHTML = `
+    <div class="panel active">
+      ${panelHeader('AnalÃ­ticas web', 'Sistema propio de analÃ­ticas (sin Google Analytics).', `<button class="btn btn-outline btn-sm" id="an-refresh">Actualizar</button>`)}
+      <div class="stats-grid">
+        ${statCard('Visitas totales', total, 'PÃ¡ginas vistas registradas', {icon:'globe'})}
+        ${statCard('Visitantes Ãºnicos', unique, 'Aproximado por navegador', {icon:'users'})}
+        ${statCard('Tiempo medio', avgDurFmt, 'Permanencia estimada', {icon:'history'})}
+        ${statCard('Hoy / 7d / 30d', `${todayCount} / ${weekCount} / ${monthCount}`, 'Visitas por periodo', {icon:'chart'})}
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header"><div><div class="card-title">EvoluciÃ³n de visitas</div><div class="card-sub">Ãšltimos 14 dÃ­as</div></div></div>
+          <div class="card-body">
+            ${renderDailyVisitsChart(daily)}
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div><div class="card-title">PÃ¡ginas mÃ¡s visitadas</div><div class="card-sub">PÃ¡ginas con mÃ¡s trÃ¡fico</div></div></div>
+          <div class="card-body">
+            ${topPages.length ? `<div class="bar-chart">
+              ${topPages.map(([name, count]) => `
+                <div class="bar-row">
+                  <div class="bar-label" title="${escapeHTML(name)}">${escapeHTML(name)}</div>
+                  <div class="bar-track"><div class="bar-fill" style="width:${Math.max(4,(count/maxPage)*100)}%"></div></div>
+                  <div class="bar-value">${count}</div>
+                </div>`).join('')}
+            </div>` : `<div class="list-empty">AÃºn no hay datos de visitas.</div>`}
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2 equal">
+        <div class="card">
+          <div class="card-header"><div><div class="card-title">Dispositivos</div><div class="card-sub">DistribuciÃ³n por tipo de dispositivo</div></div></div>
+          <div class="card-body">
+            ${devEntries.length ? renderDonut(devEntries) : `<div class="list-empty">Sin datos.</div>`}
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div><div class="card-title">Navegadores</div><div class="card-sub">Navegadores utilizados</div></div></div>
+          <div class="card-body">
+            ${brEntries.length ? `<div class="bar-chart">
+              ${brEntries.map(([name, count], i) => `
+                <div class="bar-row">
+                  <div class="bar-label">${escapeHTML(name)}</div>
+                  <div class="bar-track"><div class="bar-fill ${['','dark','blue','green','red'][i%5]}" style="width:${Math.max(4,(count/maxBr)*100)}%"></div></div>
+                  <div class="bar-value">${count}</div>
+                </div>`).join('')}
+            </div>` : `<div class="list-empty">Sin datos.</div>`}
+          </div>
+        </div>
+      </div>
+
+      <div class="section-note">Las analÃ­ticas se registran de forma propia en este navegador (localStorage) cuando se visita la web o el portal. Es un sistema demostrativo sin servicios externos ni Google Analytics.</div>
+    </div>`;
+
+  $('#an-refresh').addEventListener('click', () => { renderAdminAnalytics(); toast('AnalÃ­ticas actualizadas.', 'success'); });
+}
+
+function renderDailyVisitsChart(daily) {
+  const max = Math.max(1, ...daily.map(d=>d.count));
+  const w = 600, h = 220, padL = 36, padR = 10, padT = 10, padB = 30;
+  const iw = w - padL - padR;
+  const ih = h - padT - padB;
+  const points = daily.map((d,i) => {
+    const x = padL + (i * iw / Math.max(1, daily.length-1));
+    const y = padT + ih - (d.count / max) * ih;
+    return {x,y,d};
+  });
+  const line = points.map((p,i)=> (i===0?'M':'L') + p.x.toFixed(1) + ' ' + p.y.toFixed(1)).join(' ');
+  const area = line + ` L ${points[points.length-1].x.toFixed(1)} ${(padT+ih).toFixed(1)} L ${points[0].x.toFixed(1)} ${(padT+ih).toFixed(1)} Z`;
+  const yTicks = [0, Math.round(max/2), max];
+  return `
+    <div class="chart-wrap">
+      <svg viewBox="0 0 ${w} ${h}" class="chart-svg" aria-label="GrÃ¡fico de visitas diarias">
+        ${yTicks.map(t => {
+          const y = padT + ih - (t/max)*ih;
+          return `<g>
+            <line x1="${padL}" y1="${y}" x2="${w-padR}" y2="${y}" stroke="#E6E4DD" stroke-width="1"/>
+            <text x="${padL-8}" y="${y+4}" text-anchor="end" font-size="10" fill="#7A7974" font-family="DM Sans, sans-serif">${t}</text>
+          </g>`;
+        }).join('')}
+        <path d="${area}" fill="rgba(242,194,0,0.12)"></path>
+        <path d="${line}" fill="none" stroke="#D9A800" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></path>
+        ${points.map((p,i) => i%2===0 || i===points.length-1 ? `
+          <g>
+            <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3" fill="#D9A800"></circle>
+            <text x="${p.x.toFixed(1)}" y="${h-6}" text-anchor="middle" font-size="9" fill="#7A7974" font-family="DM Sans, sans-serif">${escapeHTML(shortDate(p.d.day))}</text>
+          </g>` : '').join('')}
+      </svg>
+    </div>`;
+}
+
+
+// --------------------------------------------------
+// BOOT
+// --------------------------------------------------
+function boot() {
+  // If session exists and user valid, go to app
+  const s = getSession();
+  const u = currentUser();
+  if (s && u) {
+    showApp();
+    trackPage('Portal - Dashboard');
+  } else {
+    clearSession();
+    showLogin();
+  }
+}
+
+boot();
+
+})();
+

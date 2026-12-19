@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Portal de empleados de Down Town Cab Co. Acceso interno para la gestión laboral y administrativa.">
+  <title>Portal de Empleados | Down Town Cab Co</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="portal-body">
+
+  <!-- LOGIN -->
+  <div class="login-screen" id="login-screen">
+    <div class="login-visual">
+      <div class="login-visual-grid" aria-hidden="true"></div>
+      <div class="login-visual-inner">
+        <img src="assets/logo.png" alt="Down Town Cab Co" class="login-visual-logo">
+        <p class="eyebrow" style="color:#CFCBC0;"><span class="eyebrow-line"></span>Plataforma interna</p>
+        <h1>Portal de<br><span class="text-accent">Empleados.</span></h1>
+        <p>Accede a tu espacio de trabajo para gestionar tu actividad, consultar comunicados y formar parte del día a día de Down Town Cab Co.</p>
+      </div>
+    </div>
+    <div class="login-panel">
+      <div class="login-card">
+        <a class="login-card-brand" href="index.html">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M19 12H5m6-5-5 5 5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Volver a la web
+        </a>
+        <p class="eyebrow"><span class="eyebrow-line"></span>Acceso</p>
+        <h2>Iniciar sesión</h2>
+        <p>Introduce tus credenciales de empleado para acceder al portal.</p>
+
+        <div class="login-error" id="login-error" role="alert"></div>
+
+        <form id="login-form" novalidate>
+          <div class="field">
+            <label for="login-user">Usuario</label>
+            <input type="text" id="login-user" name="username" autocomplete="username" placeholder="Tu usuario" required>
+          </div>
+          <div class="field">
+            <label for="login-pass">Contraseña</label>
+            <input type="password" id="login-pass" name="password" autocomplete="current-password" placeholder="Tu contraseña" required>
+          </div>
+          <button type="submit" class="btn btn-primary btn-full">Entrar al portal</button>
+        </form>
+
+        <div class="login-demo">
+          <strong>Cuentas de demostración:</strong><br>
+          Admin: <code>admin</code> / <code>admin123</code><br>
+          RRHH: <code>rrhh</code> / <code>rrhh123</code><br>
+          Empleado: <code>empleado</code> / <code>empleado123</code>
+        </div>
+        <a class="login-back" href="index.html">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M19 12H5m6-5-5 5 5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Volver al inicio
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- APP -->
+  <div class="app-shell" id="app-shell">
+    <div class="sidebar-overlay" id="sidebar-overlay"></div>
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-brand">
+        <img src="assets/logo.png" alt="Down Town Cab Co">
+        <div class="sidebar-brand-name">Down Town <span>Cab Co.</span></div>
+      </div>
+
+      <div id="sidebar-nav"></div>
+
+      <div class="sidebar-foot">
+        <div class="sidebar-user">
+          <div class="avatar" id="sidebar-avatar">DT</div>
+          <div style="min-width:0;">
+            <div class="sidebar-user-name" id="sidebar-user-name">Usuario</div>
+            <div class="sidebar-user-role" id="sidebar-user-role">Rol</div>
+          </div>
+        </div>
+        <button class="btn-logout" id="logout-btn">Cerrar sesión</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="topbar">
+        <div class="topbar-left">
+          <button class="mobile-menu-btn" id="mobile-menu-btn" aria-label="Abrir menú">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </button>
+          <div>
+            <div class="topbar-title" id="topbar-title">Panel</div>
+            <div class="topbar-sub" id="topbar-sub">Down Town Cab Co.</div>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <span class="topbar-date" id="topbar-date"></span>
+          <span class="topbar-pill"><span class="dot"></span><span id="topbar-role-pill">Empleado</span></span>
+        </div>
+      </div>
+
+      <div class="content" id="content">
+        <!-- Panels rendered by JS -->
+      </div>
+    </main>
+  </div>
+
+  <!-- Modal -->
+  <div class="modal-overlay" id="modal-overlay" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal-header">
+        <div>
+          <div class="modal-title" id="modal-title">Modal</div>
+          <div class="modal-sub" id="modal-sub"></div>
+        </div>
+        <button class="modal-close" id="modal-close" aria-label="Cerrar">&times;</button>
+      </div>
+      <div class="modal-body" id="modal-body"></div>
+      <div class="modal-footer" id="modal-footer"></div>
+    </div>
+  </div>
+
+  <div class="toast-wrap" id="toast-wrap" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
