@@ -5,7 +5,7 @@ Web oficial y portal interno de **Down Town Cab Co.**
 ## Contenido
 
 - **Web pública** (`index.html`): inicio, sobre nosotros, contacto y acceso al portal.
-- **Portal interno** (`portal.html`): acceso por empleado con paneles por rol.
+- **Portal interno** (`/portal`): acceso por empleado con paneles por rol.
 - **Estilos** (`styles.css`) y lógica del portal (`app.js`).
 - **Logo** en `assets/logo.png`.
 
@@ -25,6 +25,12 @@ Web oficial y portal interno de **Down Town Cab Co.**
 
 Proyecto estático (sin build). Importa el repositorio en Vercel y despliégalo tal cual (framework: *Other*, sin comando de build).
 
+## Seguridad (demo)
+
+- Las contraseñas se almacenan como hashes SHA-256, nunca en texto plano.
+- La web envía cabeceras de seguridad (CSP, `X-Frame-Options`, `nosniff`, etc.).
+- El portal se sirve en `/portal`.
+
 ## Nota
 
-Los datos del portal se guardan en `localStorage` del navegador (demo local). Para producción real se recomienda conectar backend/base de datos y autenticación segura.
+Los datos del portal se guardan en `localStorage` del navegador (demo local). Para producción real se recomienda conectar Supabase con autenticación, base de datos y reglas de acceso.

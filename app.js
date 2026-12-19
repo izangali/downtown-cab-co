@@ -27,8 +27,21 @@
   };
   const fmtMoney = (n) => {
     const num = Number(n) || 0;
-    return num.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+    return '$' + num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   };
+  const validPhone = (v) => !v || /^\d{6}$/.test(v);
+  const normalizeDiscord = (v) => {
+    const clean = String(v || '').trim();
+    return clean.startsWith('@') ? clean : '@' + clean;
+  };
+  const validDiscord = (v) => /^@?[A-Za-z0-9._]{2,32}$/.test(String(v || '').trim());
+  async function hashPassword(password) {
+    if (!window.crypto || !crypto.subtle) {
+      throw new Error('Se requiere un contexto seguro (HTTPS o localhost) para acceder al portal.');
+    }
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(password)));
+    return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('');
+  }
   const escapeHTML = (str) => String(str ?? '')
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -75,11 +88,11 @@
     const d = (n) => { const x = new Date(); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); };
     return {
       users: [
-        { id: 'u_admin', username: 'admin', password: 'admin123', name: 'Frank Tower', dni: 'DT-0001', phone: '555-0001', email: 'frank.tower@downtowncab.co', role: 'admin', rank: 'CEO', photo: '', status: 'activo', joined: '2018-01-10', bio: 'CEO y fundador de Down Town Cab Co.' },
-        { id: 'u_rrhh', username: 'rrhh', password: 'rrhh123', name: 'Laura Méndez', dni: 'DT-0002', phone: '555-0002', email: 'laura.mendez@downtowncab.co', role: 'rrhh', rank: 'Jefa de RRHH', photo: '', status: 'activo', joined: '2020-03-15', bio: 'Responsable de recursos humanos.' },
-        { id: 'u_emp1', username: 'empleado', password: 'empleado123', name: 'Carlos Vega', dni: 'DT-0104', phone: '555-0104', email: 'carlos.vega@downtowncab.co', role: 'empleado', rank: 'Conductor Senior', photo: '', status: 'activo', joined: '2022-06-01', bio: 'Conductor con experiencia en rutas downtown.' },
-        { id: 'u_emp2', username: 'maria', password: 'maria123', name: 'María Rojas', dni: 'DT-0112', phone: '555-0112', email: 'maria.rojas@downtowncab.co', role: 'empleado', rank: 'Conductora', photo: '', status: 'activo', joined: '2023-02-20', bio: '' },
-        { id: 'u_emp3', username: 'javier', password: 'javier123', name: 'Javier Solís', dni: 'DT-0118', phone: '555-0118', email: 'javier.solis@downtowncab.co', role: 'empleado', rank: 'Conductor Junior', photo: '', status: 'activo', joined: '2024-11-05', bio: '' }
+        { id: 'u_admin', username: 'admin', password: '240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9', name: 'Frank Tower', dni: 'DT-0001', phone: '555001', discord: '@frank.tower', email: 'frank.tower@downtowncab.co', role: 'admin', rank: 'CEO', photo: '', status: 'activo', joined: '2018-01-10', bio: 'CEO y fundador de Down Town Cab Co.' },
+        { id: 'u_rrhh', username: 'rrhh', password: '2d1ea4fbe6e106d1ab3ba67363a9a7c6151282d73109ed64f1fb697f4737b4b9', name: 'Laura Méndez', dni: 'DT-0002', phone: '555002', discord: '@laura.mendez', email: 'laura.mendez@downtowncab.co', role: 'rrhh', rank: 'Jefa de RRHH', photo: '', status: 'activo', joined: '2020-03-15', bio: 'Responsable de recursos humanos.' },
+        { id: 'u_emp1', username: 'empleado', password: 'ccc13e8ab0819e3ab61719de4071ecae6c1d3cd35dc48b91cad3481f20922f9f', name: 'Carlos Vega', dni: 'DT-0104', phone: '555104', discord: '@carlos.vega', email: 'carlos.vega@downtowncab.co', role: 'empleado', rank: 'Conductor Senior', photo: '', status: 'activo', joined: '2022-06-01', bio: 'Conductor con experiencia en rutas downtown.' },
+        { id: 'u_emp2', username: 'maria', password: '626e3c805e77eeb472c42c6be607be2af7ac5c08fd7050f278e0330fe81abf57', name: 'María Rojas', dni: 'DT-0112', phone: '123456', discord: '@maria.rojas', email: 'maria.rojas@downtowncab.co', role: 'empleado', rank: 'Conductora', photo: '', status: 'activo', joined: '2023-02-20', bio: '' },
+        { id: 'u_emp3', username: 'javier', password: '26ce13833bf9b1a34904d0b8ff10bc035178931c4ac6d8d02cc2274c6d20a09c', name: 'Javier Solís', dni: 'DT-0118', phone: '', discord: '@javier.solis', email: 'javier.solis@downtowncab.co', role: 'empleado', rank: 'Conductor Junior', photo: '', status: 'activo', joined: '2024-11-05', bio: '' }
       ],
       activities: [
         { id: uid('act'), userId: 'u_emp1', date: d(0), type: 'Traslado', origin: 'Downtown Central', destination: 'Aeropuerto', amount: 45, notes: 'Cliente corporativo', createdAt: now },
@@ -130,9 +143,9 @@
         expense: ['Combustible', 'Mantenimiento', 'Salarios', 'Licencias', 'Seguros', 'Otros gastos']
       },
       fleet: [
-        { id: uid('veh'), plate: 'DTC-001', model: 'Sedan Vapid Stanier', status: 'operativo', assignedTo: 'u_emp1', notes: 'Unidad principal' },
-        { id: uid('veh'), plate: 'DTC-002', model: 'Sedan Declasse Merit', status: 'operativo', assignedTo: 'u_emp2', notes: '' },
-        { id: uid('veh'), plate: 'DTC-003', model: 'SUV Albany Cavalcade', status: 'taller', assignedTo: 'u_emp3', notes: 'Revisión de frenos' }
+        { id: uid('veh'), plate: 'DTC-001', model: 'Sedan Vapid Stanier', status: 'operativo', notes: 'Unidad compartida' },
+        { id: uid('veh'), plate: 'DTC-002', model: 'Sedan Declasse Merit', status: 'operativo', notes: 'Unidad compartida' },
+        { id: uid('veh'), plate: 'DTC-003', model: 'SUV Albany Cavalcade', status: 'taller', notes: 'Revisión de frenos · unidad compartida' }
       ],
       audit: [
         { id: uid('aud'), date: now, user: 'Sistema', action: 'Inicialización', detail: 'Portal de Down Town Cab Co inicializado con datos de demostración.' }
@@ -141,7 +154,7 @@
         companyName: 'Down Town Cab Co.',
         ceo: 'Frank Tower',
         discord: 'https://discord.gg/94UhgCf4y4',
-        currency: 'EUR'
+        currency: 'USD'
       }
     };
   }
@@ -156,18 +169,28 @@
   }
 
   function loadData() {
+    const defaults = defaultData();
     try {
       const raw = localStorage.getItem(STORE_KEY);
       if (!raw) {
-        const d = defaultData();
-        localStorage.setItem(STORE_KEY, JSON.stringify(d));
-        return d;
+        localStorage.setItem(STORE_KEY, JSON.stringify(defaults));
+        return defaults;
       }
-      return JSON.parse(raw);
+      const data = JSON.parse(raw);
+      // Migrate demo data from older versions.
+      (data.users || []).forEach(u => {
+        if (!u.discord) {
+          const seed = defaults.users.find(x => x.id === u.id);
+          u.discord = seed ? seed.discord : normalizeDiscord(u.username || 'usuario');
+        }
+        if (u.phone && !/^\d{6}$/.test(u.phone)) u.phone = '';
+      });
+      if (data.settings) data.settings.currency = 'USD';
+      localStorage.setItem(STORE_KEY, JSON.stringify(data));
+      return data;
     } catch (e) {
-      const d = defaultData();
-      localStorage.setItem(STORE_KEY, JSON.stringify(d));
-      return d;
+      localStorage.setItem(STORE_KEY, JSON.stringify(defaults));
+      return defaults;
     }
   }
 
@@ -230,11 +253,24 @@
     renderApp();
   }
 
-  loginForm.addEventListener('submit', (e) => {
+  loginForm.addEventListener('submit', async (e) => {
     e.preventDefault();
     const username = $('#login-user').value.trim().toLowerCase();
     const password = $('#login-pass').value;
-    const user = DB.users.find(u => u.username.toLowerCase() === username && u.password === password);
+    let user = null;
+    try {
+      const hash = await hashPassword(password);
+      user = DB.users.find(u => u.username.toLowerCase() === username && u.password === hash);
+      // Migrate legacy demo accounts that still store plaintext passwords.
+      if (!user) {
+        const legacy = DB.users.find(u => u.username.toLowerCase() === username && u.password === password);
+        if (legacy) { legacy.password = hash; saveDB(); user = legacy; }
+      }
+    } catch (err) {
+      loginError.textContent = err.message || 'No se pudo verificar la contraseña.';
+      loginError.classList.add('show');
+      return;
+    }
     if (!user) {
       loginError.textContent = 'Usuario o contraseña incorrectos. Revisa tus credenciales.';
       loginError.classList.add('show');
@@ -634,7 +670,7 @@ function renderDashboard() {
                   <tr>
                     <td>${escapeHTML(fmtDate(a.date))}</td>
                     <td>${escapeHTML(a.type)}</td>
-                    <td>${escapeHTML(a.origin || '—')} â†’ ${escapeHTML(a.destination || '—')}</td>
+                    <td>${escapeHTML(a.origin || '—')} → ${escapeHTML(a.destination || '—')}</td>
                     <td>${fmtMoney(a.amount)}</td>
                   </tr>`).join('') : emptyRow(4,'No has registrado actividades todavía.')}
               </tbody>
@@ -706,7 +742,8 @@ function renderProfile() {
               <div class="info-item"><span class="info-label">Usuario</span><div class="info-value">${escapeHTML(u.username)}</div></div>
               <div class="info-item"><span class="info-label">Identificador / DNI</span><div class="info-value">${escapeHTML(u.dni || '—')}</div></div>
               <div class="info-item"><span class="info-label">Rango</span><div class="info-value">${escapeHTML(u.rank || '—')}</div></div>
-              <div class="info-item"><span class="info-label">Teléfono</span><div class="info-value">${escapeHTML(u.phone || '—')}</div></div>
+              <div class="info-item"><span class="info-label">Discord</span><div class="info-value">${escapeHTML(u.discord || '—')}</div></div>
+              <div class="info-item"><span class="info-label">Teléfono (opcional)</span><div class="info-value">${escapeHTML(u.phone || '—')}</div></div>
               <div class="info-item"><span class="info-label">Correo</span><div class="info-value">${escapeHTML(u.email || '—')}</div></div>
               <div class="info-item"><span class="info-label">Fecha de incorporación</span><div class="info-value">${escapeHTML(fmtDate(u.joined))}</div></div>
               <div class="info-item"><span class="info-label">Estado</span><div class="info-value">${statusBadge(u.status)}</div></div>
@@ -719,7 +756,7 @@ function renderProfile() {
             <div class="info-grid">
               <div class="info-item"><span class="info-label">Servicios registrados</span><div class="info-value">${acts}</div></div>
               <div class="info-item"><span class="info-label">Infracciones</span><div class="info-value">${infra}</div></div>
-              <div class="info-item" style="grid-column: span 2; padding-right:0;"><span class="info-label">Bio / nota</span><div class="info-value">${escapeHTML(u.bio || 'Sin descripción.')}</div></div>
+              <div class="info-item" style="grid-column: span 2; padding-right:0;"><span class="info-label">Nota interna</span><div class="info-value">Gestionada exclusivamente por Recursos Humanos.</div></div>
             </div>
             <div class="divider"></div>
             <div class="section-note">Para cambios de rango, identificador oficial o estado laboral, contacta con Recursos Humanos o Administración.</div>
@@ -739,10 +776,10 @@ function openProfileEditor() {
     body: `
       <div class="form-grid">
         <div class="field"><label>Nombre completo</label><input id="ep-name" value="${escapeHTML(u.name)}"></div>
-        <div class="field"><label>Teléfono</label><input id="ep-phone" value="${escapeHTML(u.phone||'')}"></div>
+        <div class="field"><label>Discord (obligatorio)</label><input id="ep-discord" value="${escapeHTML(u.discord||'')}" placeholder="@usuario"></div>
+        <div class="field"><label>Teléfono (opcional, 6 dígitos)</label><input id="ep-phone" value="${escapeHTML(u.phone||'')}" inputmode="numeric" maxlength="6" placeholder="123456"></div>
         <div class="field"><label>Correo</label><input id="ep-email" type="email" value="${escapeHTML(u.email||'')}"></div>
         <div class="field"><label>URL de foto (opcional)</label><input id="ep-photo" value="${escapeHTML(u.photo||'')}" placeholder="https://..."></div>
-        <div class="field full"><label>Bio</label><textarea id="ep-bio">${escapeHTML(u.bio||'')}</textarea></div>
         <div class="field"><label>Nueva contraseña (opcional)</label><input id="ep-pass" type="password" placeholder="Dejar en blanco para no cambiar"></div>
         <div class="field"><label>Confirmar contraseña</label><input id="ep-pass2" type="password" placeholder="Repite la nueva contraseña"></div>
       </div>
@@ -753,19 +790,26 @@ function openProfileEditor() {
     `
   });
   $('#ep-cancel').onclick = closeModal;
-  $('#ep-save').onclick = () => {
+  $('#ep-save').onclick = async () => {
     const name = $('#ep-name').value.trim();
+    const discordRaw = $('#ep-discord').value.trim();
     const phone = $('#ep-phone').value.trim();
     const email = $('#ep-email').value.trim();
     const photo = $('#ep-photo').value.trim();
-    const bio = $('#ep-bio').value.trim();
     const pass = $('#ep-pass').value;
     const pass2 = $('#ep-pass2').value;
     if (!name) { toast('El nombre es obligatorio.', 'error'); return; }
+    if (!validDiscord(discordRaw)) { toast('Indica un Discord válido (ej. @usuario).', 'error'); return; }
+    if (!validPhone(phone)) { toast('El teléfono debe tener exactamente 6 dígitos o dejarse vacío.', 'error'); return; }
     if (pass && pass !== pass2) { toast('Las contraseñas no coinciden.', 'error'); return; }
+    let storedPass = null;
+    if (pass) {
+      try { storedPass = await hashPassword(pass); }
+      catch (err) { toast(err.message, 'error'); return; }
+    }
     const user = DB.users.find(x => x.id === u.id);
-    user.name = name; user.phone = phone; user.email = email; user.photo = photo; user.bio = bio;
-    if (pass) user.password = pass;
+    user.name = name; user.discord = normalizeDiscord(discordRaw); user.phone = phone; user.email = email; user.photo = photo;
+    if (storedPass) user.password = storedPass;
     logAudit('Perfil actualizado', `${user.name} actualizó su perfil.`);
     saveDB();
     closeModal();
@@ -806,7 +850,7 @@ function renderMyActivities() {
                   <td>${escapeHTML(a.destination||'—')}</td>
                   <td>${fmtMoney(a.amount)}</td>
                   <td>${escapeHTML(a.notes||'—')}</td>
-                  <td><button class="btn btn-outline btn-sm btn-icon" data-del-act="${a.id}" title="Eliminar">âœ•</button></td>
+                  <td><button class="btn btn-outline btn-sm btn-icon" data-del-act="${a.id}" title="Eliminar">✕</button></td>
                 </tr>`).join('') : emptyRow(7,'No hay actividades registradas. Añade tu primer servicio.')}
             </tbody>
           </table></div>
@@ -840,7 +884,7 @@ function openActivityModal() {
         </div>
         <div class="field"><label>Origen</label><input id="act-origin" placeholder="Punto de origen"></div>
         <div class="field"><label>Destino</label><input id="act-dest" placeholder="Punto de destino"></div>
-        <div class="field"><label>Importe (â‚¬)</label><input id="act-amount" type="number" min="0" step="0.01" placeholder="0.00"></div>
+        <div class="field"><label>Importe ($)</label><input id="act-amount" type="number" min="0" step="0.01" placeholder="0.00"></div>
         <div class="field"><label>Notas</label><input id="act-notes" placeholder="Opcional"></div>
       </div>
     `,
@@ -967,8 +1011,9 @@ function renderMyAbsences() {
       if (to < from) { toast('La fecha final no puede ser anterior a la inicial.', 'error'); return; }
       DB.absences.unshift({ id: uid('abs'), userId: u.id, type, from, to, reason, status: 'pendiente', createdAt: nowISO(), resolvedBy:'', resolvedAt:'' });
       logAudit('Solicitud de ausencia', `${u.name} solicitó ${type.toLowerCase()} (${from} a ${to}).`);
-      notifyRole('rrhh', `${u.name} ha solicitado una ausencia (${type}).`, 'alert');
-      notifyRole('admin', `${u.name} ha solicitado una ausencia (${type}).`, 'alert');
+      const absMsg = `${u.name} ha solicitado ${type.toLowerCase()} del ${fmtDate(from)} al ${fmtDate(to)}.`;
+      notifyRole('rrhh', absMsg, 'alert');
+      notifyRole('admin', absMsg, 'alert');
       saveDB(); closeModal(); toast('Solicitud enviada.', 'success'); renderMyAbsences(); renderSidebar();
     };
   });
@@ -1159,51 +1204,121 @@ function renderNotifications() {
 function renderHREmployees() {
   const u = currentUser();
   if (!isRRHH(u)) return goTo('dashboard');
-  setTopbar('Empleados', 'Crear y gestionar fichas laborales');
+  setTopbar('Empleados', 'Directorio completo y gestión de fichas laborales');
+
   const q = ($('#hr-emp-q')?.value || '').toLowerCase();
-  const list = DB.users.filter(x => !q || [x.name,x.username,x.dni,x.rank,x.role,x.email].join(' ').toLowerCase().includes(q));
+  const sort = $('#hr-emp-sort')?.value || 'rango';
+  const statusFilter = $('#hr-emp-status')?.value || 'todos';
+
+  const sanctionsOf = (id) => DB.infractions.filter(i => i.userId === id).length;
+  const pendingOf = (id) => DB.absences.filter(a => a.userId === id && a.status === 'pendiente').length;
+
+  let list = DB.users.filter(emp => {
+    const matchesQuery = !q || [emp.name, emp.username, emp.dni, emp.discord, emp.rank, emp.role, emp.email]
+      .join(' ').toLowerCase().includes(q);
+    const matchesStatus = statusFilter === 'todos' || emp.status === statusFilter;
+    return matchesQuery && matchesStatus;
+  });
+
+  if (sort === 'nombre') list.sort((a,b) => a.name.localeCompare(b.name, 'es'));
+  else if (sort === 'usuario') list.sort((a,b) => a.username.localeCompare(b.username, 'es'));
+  else if (sort === 'estado') list.sort((a,b) => a.status.localeCompare(b.status, 'es') || a.name.localeCompare(b.name, 'es'));
+  else if (sort === 'incorporacion') list.sort((a,b) => (b.joined || '').localeCompare(a.joined || ''));
+  else if (sort === 'sanciones') list.sort((a,b) => sanctionsOf(b.id) - sanctionsOf(a.id) || a.name.localeCompare(b.name, 'es'));
+  else list.sort((a,b) => (a.rank || 'zz').localeCompare(b.rank || 'zz', 'es') || a.name.localeCompare(b.name, 'es'));
+
+  const totalActive = DB.users.filter(x => x.status === 'activo').length;
+  const withSanctions = DB.users.filter(x => sanctionsOf(x.id) > 0).length;
+
   $('#content').innerHTML = `
     <div class="panel active">
-      ${panelHeader('Gestión de empleados', 'Crea y gestiona fichas laborales del personal.', `<button class="btn btn-primary btn-sm" id="hr-new-emp">+ Nuevo empleado</button>`)}
+      ${panelHeader('Directorio de empleados', 'Todas las fichas laborales, ordenadas y accesibles para RRHH.', `<button class="btn btn-primary btn-sm" id="hr-new-emp">+ Nuevo empleado</button>`)}
+
+      <div class="stats-grid three">
+        ${statCard('Empleados', DB.users.length, 'Fichas en la plataforma', {icon:'users'})}
+        ${statCard('Activos', totalActive, 'Disponibles en plantilla', {icon:'shield'})}
+        ${statCard('Con sanciones', withSanctions, 'Registro de infracciones', {icon:'alert', accent: withSanctions > 0})}
+      </div>
+
       <div class="card">
         <div class="card-header">
-          <div><div class="card-title">Plantilla</div><div class="card-sub">${list.length} empleado(s)</div></div>
-          <input class="small-select" id="hr-emp-q" placeholder="Buscar empleado..." value="${escapeHTML(q)}" style="min-width:220px;">
+          <div>
+            <div class="card-title">Plantilla completa</div>
+            <div class="card-sub">${list.length} de ${DB.users.length} empleado(s) · Orden: ${escapeHTML(sort)}</div>
+          </div>
+          <div class="action-row">
+            <input class="small-select" id="hr-emp-q" placeholder="Buscar por nombre, Discord, DNI..." value="${escapeHTML(q)}" style="min-width:240px;">
+            <select class="small-select" id="hr-emp-status" aria-label="Filtrar por estado">
+              <option value="todos" ${statusFilter==='todos'?'selected':''}>Todos los estados</option>
+              <option value="activo" ${statusFilter==='activo'?'selected':''}>Activos</option>
+              <option value="inactivo" ${statusFilter==='inactivo'?'selected':''}>Inactivos</option>
+            </select>
+            <select class="small-select" id="hr-emp-sort" aria-label="Ordenar empleados">
+              <option value="rango" ${sort==='rango'?'selected':''}>Por rango</option>
+              <option value="nombre" ${sort==='nombre'?'selected':''}>Por nombre</option>
+              <option value="usuario" ${sort==='usuario'?'selected':''}>Por usuario</option>
+              <option value="estado" ${sort==='estado'?'selected':''}>Por estado</option>
+              <option value="incorporacion" ${sort==='incorporacion'?'selected':''}>Por incorporación</option>
+              <option value="sanciones" ${sort==='sanciones'?'selected':''}>Por sanciones</option>
+            </select>
+          </div>
         </div>
-        <div class="card-body no-pad">
-          <div class="table-wrap"><table class="data-table">
-            <thead><tr><th>Nombre</th><th>Usuario</th><th>ID</th><th>Rango</th><th>Rol</th><th>Estado</th><th>Acciones</th></tr></thead>
-            <tbody>
-              ${list.length ? list.map(emp => `
-                <tr>
-                  <td><strong>${escapeHTML(emp.name)}</strong><div style="font-size:12px;color:#7A7974;">${escapeHTML(emp.email||'')}</div></td>
-                  <td>${escapeHTML(emp.username)}</td>
-                  <td>${escapeHTML(emp.dni||'—')}</td>
-                  <td>${escapeHTML(emp.rank||'—')}</td>
-                  <td>${roleBadge(emp.role)}</td>
-                  <td>${statusBadge(emp.status)}</td>
-                  <td><div class="action-row">
-                    <button class="btn btn-outline btn-sm" data-edit-emp="${emp.id}">Editar</button>
-                    ${emp.id !== u.id ? `<button class="btn btn-outline btn-sm" data-toggle-emp="${emp.id}">${emp.status==='activo'?'Desactivar':'Activar'}</button>` : ''}
-                  </div></td>
-                </tr>`).join('') : emptyRow(7,'No se encontraron empleados.')}
-            </tbody>
-          </table></div>
+        <div class="card-body">
+          ${list.length ? `
+            <div class="emp-grid">
+              ${list.map(emp => {
+                const infr = sanctionsOf(emp.id);
+                const pend = pendingOf(emp.id);
+                return `
+                  <article class="emp-card">
+                    <div class="emp-card-head">
+                      <div class="avatar">${initials(emp.name)}</div>
+                      <div class="emp-card-id">
+                        <div class="emp-card-name">${escapeHTML(emp.name)}</div>
+                        <div class="emp-card-rank">${escapeHTML(emp.rank || 'Sin rango')}</div>
+                      </div>
+                      ${statusBadge(emp.status)}
+                    </div>
+                    <div class="emp-card-badges">
+                      ${roleBadge(emp.role)}
+                      <span class="badge badge-gray">${escapeHTML(emp.dni || emp.id)}</span>
+                    </div>
+                    <div class="emp-card-info">
+                      <div><span>Discord</span><strong>${escapeHTML(emp.discord || '—')}</strong></div>
+                      <div><span>Teléfono</span><strong>${escapeHTML(emp.phone || 'No indicado')}</strong></div>
+                      <div><span>Usuario</span><strong>${escapeHTML(emp.username)}</strong></div>
+                      <div><span>Incorporación</span><strong>${escapeHTML(fmtDate(emp.joined))}</strong></div>
+                    </div>
+                    <div class="emp-card-metrics">
+                      <span class="${infr ? 'kpi-bad' : 'kpi-good'}">${infr} sanción(es)</span>
+                      <span class="${pend ? 'kpi-good' : 'muted'}">${pend} ausencia(s) pendiente(s)</span>
+                    </div>
+                    <div class="emp-card-actions">
+                      <button class="btn btn-outline btn-sm" data-edit-emp="${emp.id}">Editar ficha</button>
+                      ${emp.id !== u.id ? `<button class="btn btn-outline btn-sm" data-toggle-emp="${emp.id}">${emp.status==='activo'?'Desactivar':'Activar'}</button>` : ''}
+                    </div>
+                  </article>`;
+              }).join('')}
+            </div>` : `<div class="list-empty">No hay empleados que coincidan con los filtros.</div>`}
         </div>
       </div>
+
+      <div class="section-note">Las notas internas privadas se gestionan desde el apartado <strong>Observaciones</strong> y nunca se muestran en el perfil del empleado.</div>
     </div>`;
 
   $('#hr-new-emp').addEventListener('click', () => openEmployeeModal());
   $$('#content [data-edit-emp]').forEach(b => b.addEventListener('click', () => openEmployeeModal(b.dataset.editEmp)));
   $$('#content [data-toggle-emp]').forEach(b => b.addEventListener('click', () => {
-    const emp = DB.users.find(x=>x.id===b.dataset.toggleEmp); if (!emp) return;
+    const emp = DB.users.find(x => x.id === b.dataset.toggleEmp);
+    if (!emp) return;
     emp.status = emp.status === 'activo' ? 'inactivo' : 'activo';
     logAudit('Estado de empleado', `${emp.name} marcado como ${emp.status}.`);
     saveDB(); renderHREmployees(); toast('Estado actualizado.', 'success');
   }));
-  const s = $('#hr-emp-q'); s.addEventListener('input', debounce(()=>renderHREmployees(), 250));
+  $('#hr-emp-q').addEventListener('input', debounce(() => renderHREmployees(), 250));
+  $('#hr-emp-status').addEventListener('change', () => renderHREmployees());
+  $('#hr-emp-sort').addEventListener('change', () => renderHREmployees());
 }
-
 function openEmployeeModal(id) {
   const u = currentUser();
   const emp = id ? DB.users.find(x=>x.id===id) : null;
@@ -1216,9 +1331,10 @@ function openEmployeeModal(id) {
       <div class="form-grid">
         <div class="field"><label>Nombre completo</label><input id="em-name" value="${escapeHTML(emp?.name||'')}"></div>
         <div class="field"><label>Usuario</label><input id="em-user" value="${escapeHTML(emp?.username||'')}"></div>
-        <div class="field"><label>Contraseña ${isNew?'':'(dejar en blanco para no cambiar)'}</label><input id="em-pass" type="text" value="${isNew ? 'dtc123' : ''}" placeholder="${isNew?'':'Sin cambios'}"></div>
+        <div class="field"><label>Contraseña ${isNew?'':'(dejar en blanco para no cambiar)'}</label><input id="em-pass" type="password" value="${isNew ? 'dtc123' : ''}" placeholder="${isNew?'':'Sin cambios'}"></div>
         <div class="field"><label>DNI / Identificador</label><input id="em-dni" value="${escapeHTML(emp?.dni||'')}"></div>
-        <div class="field"><label>Teléfono</label><input id="em-phone" value="${escapeHTML(emp?.phone||'')}"></div>
+        <div class="field"><label>Discord (obligatorio)</label><input id="em-discord" value="${escapeHTML(emp?.discord||'')}" placeholder="@usuario"></div>
+        <div class="field"><label>Teléfono (opcional, 6 dígitos)</label><input id="em-phone" value="${escapeHTML(emp?.phone||'')}" inputmode="numeric" maxlength="6" placeholder="123456"></div>
         <div class="field"><label>Correo</label><input id="em-email" value="${escapeHTML(emp?.email||'')}"></div>
         <div class="field"><label>Rango</label><input id="em-rank" value="${escapeHTML(emp?.rank||'Conductor Junior')}"></div>
         <div class="field"><label>Rol del sistema</label>
@@ -1235,18 +1351,19 @@ function openEmployeeModal(id) {
           </select>
         </div>
         <div class="field"><label>Fecha de incorporación</label><input id="em-joined" type="date" value="${escapeHTML(emp?.joined||todayISO())}"></div>
-        <div class="field full"><label>Bio / nota</label><textarea id="em-bio">${escapeHTML(emp?.bio||'')}</textarea></div>
+        <div class="field full"><label>Nota interna (solo RRHH/Admin, no visible para el empleado)</label><textarea id="em-bio">${escapeHTML(emp?.bio||'')}</textarea></div>
       </div>
       ${!isAdmin(u) ? '<div class="section-note mt-16">Como RRHH puedes gestionar fichas, pero los cambios de rol sensibles deben coordinarse con Administración.</div>' : ''}
     `,
     footer: `<button class="btn btn-outline btn-sm" id="em-cancel">Cancelar</button><button class="btn btn-primary btn-sm" id="em-save">${isNew?'Crear empleado':'Guardar cambios'}</button>`
   });
   $('#em-cancel').onclick = closeModal;
-  $('#em-save').onclick = () => {
+  $('#em-save').onclick = async () => {
     const name = $('#em-name').value.trim();
     const username = $('#em-user').value.trim().toLowerCase();
     const password = $('#em-pass').value;
     const dni = $('#em-dni').value.trim();
+    const discordRaw = $('#em-discord').value.trim();
     const phone = $('#em-phone').value.trim();
     const email = $('#em-email').value.trim();
     const rank = $('#em-rank').value.trim();
@@ -1255,17 +1372,24 @@ function openEmployeeModal(id) {
     const joined = $('#em-joined').value || todayISO();
     const bio = $('#em-bio').value.trim();
     if (!name || !username) { toast('Nombre y usuario son obligatorios.', 'error'); return; }
+    if (!validDiscord(discordRaw)) { toast('El Discord del empleado es obligatorio (ej. @usuario).', 'error'); return; }
+    if (!validPhone(phone)) { toast('El teléfono debe tener 6 dígitos o dejarse vacío.', 'error'); return; }
     if (isNew && !password) { toast('La contraseña es obligatoria para nuevos empleados.', 'error'); return; }
     const dup = DB.users.find(x => x.username.toLowerCase() === username && x.id !== (emp?.id));
     if (dup) { toast('Ese nombre de usuario ya existe.', 'error'); return; }
+    let storedPassword = emp?.password || '';
+    if (password) {
+      try { storedPassword = await hashPassword(password); }
+      catch (err) { toast(err.message, 'error'); return; }
+    }
+    const discord = normalizeDiscord(discordRaw);
     if (isNew) {
-      const newUser = { id: uid('u'), username, password, name, dni, phone, email, role, rank, photo:'', status, joined, bio };
+      const newUser = { id: uid('u'), username, password: storedPassword, name, dni, discord, phone, email, role, rank, photo:'', status, joined, bio };
       DB.users.push(newUser);
       notify(newUser.id, 'Tu cuenta en Down Town Cab Co. ha sido creada. Bienvenido/a.', 'info');
       logAudit('Empleado creado', `Se creó la ficha de ${name} (${username}).`);
     } else {
-      Object.assign(emp, { name, username, dni, phone, email, role, rank, status, joined, bio });
-      if (password) emp.password = password;
+      Object.assign(emp, { name, username, dni, discord, phone, email, role, rank, status, joined, bio, password: storedPassword });
       logAudit('Empleado actualizado', `Se actualizó la ficha de ${name}.`);
     }
     saveDB(); closeModal(); toast(isNew ? 'Empleado creado.' : 'Empleado actualizado.', 'success'); renderHREmployees();
@@ -1367,7 +1491,7 @@ function renderHRRanks() {
       const emp = DB.users.find(x=>x.id===userId);
       DB.rankHistory.unshift({ id: uid('rk'), userId, from, to, reason, date, by: u.name });
       if (emp) { emp.rank = to; notify(emp.id, `Tu rango ha sido actualizado a: ${to}.`, 'info'); }
-      logAudit('Cambio de rango', `${emp?.name||'Empleado'}: ${from||'—'} â†’ ${to}.`);
+      logAudit('Cambio de rango', `${emp?.name||'Empleado'}: ${from||'—'} → ${to}.`);
       saveDB(); closeModal(); toast('Cambio de rango registrado.', 'success'); renderHRRanks();
     };
   });
@@ -1396,7 +1520,7 @@ function renderHRInfractions() {
                 <td>${statusBadge(i.severity)}</td>
                 <td>${escapeHTML(i.description||'—')}</td>
                 <td>${escapeHTML(i.createdBy||'—')}</td>
-                <td><button class="btn btn-outline btn-sm btn-icon" data-del-inf="${i.id}" title="Eliminar">âœ•</button></td>
+                <td><button class="btn btn-outline btn-sm btn-icon" data-del-inf="${i.id}" title="Eliminar">✕</button></td>
               </tr>`).join('') : emptyRow(7,'No hay infracciones registradas.')}
           </tbody>
         </table></div></div>
@@ -1465,7 +1589,7 @@ function renderHRObservations() {
                 <div class="list-item-meta">${escapeHTML(fmtDate(o.date))} · Por ${escapeHTML(o.by||'—')}</div>
                 <div class="list-item-body">${escapeHTML(o.text)}</div>
               </div>
-              <button class="btn btn-outline btn-sm btn-icon" data-del-obs="${o.id}" title="Eliminar">âœ•</button>
+              <button class="btn btn-outline btn-sm btn-icon" data-del-obs="${o.id}" title="Eliminar">✕</button>
             </div>`).join('') : `<div class="list-empty">No hay observaciones registradas.</div>`}
         </div>
       </div>
@@ -1584,7 +1708,7 @@ function renderHRBonuses() {
       body: `
         <div class="form-grid">
           <div class="field"><label>Empleado</label><select id="bon-user">${opts}</select></div>
-          <div class="field"><label>Importe (â‚¬)</label><input id="bon-amount" type="number" min="0" step="0.01" value="100"></div>
+          <div class="field"><label>Importe ($)</label><input id="bon-amount" type="number" min="0" step="0.01" value="100"></div>
           <div class="field"><label>Semana</label><input id="bon-week" value="${weekLabel(new Date())}"></div>
           <div class="field"><label>Fecha</label><input id="bon-date" type="date" value="${todayISO()}"></div>
           <div class="field full"><label>Motivo</label><textarea id="bon-reason" placeholder="Motivo del bono"></textarea></div>
@@ -1947,14 +2071,14 @@ function renderAdminFleet() {
       <div class="card">
         <div class="card-header"><div><div class="card-title">Vehículos</div><div class="card-sub">Listado de flota</div></div></div>
         <div class="card-body no-pad"><div class="table-wrap"><table class="data-table">
-          <thead><tr><th>Matrícula</th><th>Modelo</th><th>Estado</th><th>Asignado a</th><th>Notas</th><th>Acciones</th></tr></thead>
+          <thead><tr><th>Matrícula</th><th>Modelo</th><th>Estado</th><th>Uso</th><th>Notas</th><th>Acciones</th></tr></thead>
           <tbody>
             ${list.length ? list.map(v => `
               <tr>
                 <td><strong>${escapeHTML(v.plate)}</strong></td>
                 <td>${escapeHTML(v.model||'—')}</td>
                 <td>${statusBadge(v.status)}</td>
-                <td>${escapeHTML(v.assignedTo ? userName(v.assignedTo) : 'Sin asignar')}</td>
+                <td><span class="badge badge-yellow">Compartido</span></td>
                 <td>${escapeHTML(v.notes||'—')}</td>
                 <td><div class="action-row">
                   <button class="btn btn-outline btn-sm" data-edit-veh="${v.id}">Editar</button>
@@ -1975,7 +2099,6 @@ function renderAdminFleet() {
 }
 function openVehicleModal(id) {
   const v = id ? DB.fleet.find(x=>x.id===id) : null;
-  const opts = `<option value="">Sin asignar</option>` + DB.users.map(x=>`<option value="${x.id}" ${v?.assignedTo===x.id?'selected':''}>${escapeHTML(x.name)}</option>`).join('');
   openModal({
     title: v ? 'Editar vehículo' : 'Nuevo vehículo',
     sub: 'Ficha del vehículo.',
@@ -1990,7 +2113,7 @@ function openVehicleModal(id) {
             <option value="baja" ${v?.status==='baja'?'selected':''}>Baja</option>
           </select>
         </div>
-        <div class="field"><label>Asignado a</label><select id="veh-assigned">${opts}</select></div>
+        <div class="field"><label>Uso</label><input value="Compartido · toda la flota" disabled></div>
         <div class="field full"><label>Notas</label><textarea id="veh-notes">${escapeHTML(v?.notes||'')}</textarea></div>
       </div>`,
     footer:`<button class="btn btn-outline btn-sm" id="veh-cancel">Cancelar</button><button class="btn btn-primary btn-sm" id="veh-save">Guardar</button>`
@@ -2000,11 +2123,10 @@ function openVehicleModal(id) {
     const plate = $('#veh-plate').value.trim();
     const model = $('#veh-model').value.trim();
     const status = $('#veh-status').value;
-    const assignedTo = $('#veh-assigned').value;
     const notes = $('#veh-notes').value.trim();
     if (!plate) { toast('La matrícula/ID es obligatoria.', 'error'); return; }
-    if (v) { Object.assign(v, {plate, model, status, assignedTo, notes}); logAudit('Vehículo actualizado', `Vehículo ${plate} actualizado.`); }
-    else { DB.fleet.unshift({id:uid('veh'), plate, model, status, assignedTo, notes}); logAudit('Vehículo añadido', `Vehículo ${plate} añadido a la flota.`); }
+    if (v) { Object.assign(v, {plate, model, status, notes}); delete v.assignedTo; logAudit('Vehículo actualizado', `Vehículo ${plate} actualizado.`); }
+    else { DB.fleet.unshift({id:uid('veh'), plate, model, status, notes}); logAudit('Vehículo añadido', `Vehículo ${plate} añadido a la flota.`); }
     saveDB(); closeModal(); toast('Vehículo guardado.', 'success'); renderAdminFleet();
   };
 }
@@ -2174,7 +2296,7 @@ function renderAdminAccounting() {
                 <select id="acc-type"><option value="income">Ingreso</option><option value="expense">Gasto</option></select>
               </div>
               <div class="field"><label>Categoría</label><select id="acc-cat"></select></div>
-              <div class="field"><label>Importe (â‚¬)</label><input id="acc-amount" type="number" min="0" step="0.01" placeholder="0.00"></div>
+              <div class="field"><label>Importe ($)</label><input id="acc-amount" type="number" min="0" step="0.01" placeholder="0.00"></div>
               <div class="field"><label>Fecha</label><input id="acc-date" type="date" value="${todayISO()}"></div>
               <div class="field full"><label>Descripción</label><input id="acc-desc" placeholder="Descripción del movimiento"></div>
             </div>
@@ -2209,7 +2331,7 @@ function renderAdminAccounting() {
                 <td>${escapeHTML(m.description||'—')}</td>
                 <td><strong class="${m.type==='income'?'kpi-good':'kpi-bad'}">${m.type==='income'?'+':'-'} ${fmtMoney(m.amount)}</strong></td>
                 <td>${escapeHTML(m.createdBy||'—')}</td>
-                <td><button class="btn btn-outline btn-sm btn-icon" data-del-acc="${m.id}" title="Eliminar">âœ•</button></td>
+                <td><button class="btn btn-outline btn-sm btn-icon" data-del-acc="${m.id}" title="Eliminar">✕</button></td>
               </tr>`).join('') : emptyRow(7,'No hay movimientos contables registrados.')}
           </tbody>
         </table></div></div>
@@ -2313,7 +2435,7 @@ function renderDonut(entries) {
               stroke-dasharray="${s.dash} ${circ - s.dash}" stroke-dashoffset="${-s.offset}"
               transform="rotate(-90 90 90)"></circle>`).join('')}
           <text x="90" y="86" text-anchor="middle" font-family="DM Sans, sans-serif" font-size="11" fill="#7A7974">GASTOS</text>
-          <text x="90" y="106" text-anchor="middle" font-family="DM Sans, sans-serif" font-size="16" font-weight="700" fill="#141412">${escapeHTML(fmtMoney(total).replace(' â‚¬',''))}â‚¬</text>
+          <text x="90" y="106" text-anchor="middle" font-family="DM Sans, sans-serif" font-size="16" font-weight="700" fill="#141412">${escapeHTML(fmtMoney(total))}</text>
         </svg>
       </div>
       <div class="donut-legend">
@@ -2361,7 +2483,7 @@ function trackPage(pageName) {
     let unique = false;
     if (!vid) { vid = 'v_' + Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem(vidKey, vid); unique = true; }
     data.visits.push({
-      t: now, day, page: pageName, path: location.pathname || '/portal.html',
+      t: now, day, page: pageName, path: location.pathname || '/portal',
       vid, unique,
       device: /Mobi|Android/i.test(navigator.userAgent) ? 'Móvil' : 'Escritorio',
       browser: detectBrowser(),

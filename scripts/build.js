@@ -7,6 +7,7 @@ const out = path.join(root, 'dist');
 const files = [
   'index.html',
   'portal.html',
+  'public.js',
   'styles.css',
   'app.js',
   'assets/logo.png'
@@ -25,4 +26,9 @@ for (const rel of files) {
   fs.copyFileSync(src, dest);
 }
 
-console.log('Built static site into dist/');
+// Clean URL: /portal resolves to portal/index.html on any static host.
+const portalDir = path.join(out, 'portal');
+fs.mkdirSync(portalDir, { recursive: true });
+fs.copyFileSync(path.join(out, 'portal.html'), path.join(portalDir, 'index.html'));
+
+console.log('Built static site into dist/ with /portal route');

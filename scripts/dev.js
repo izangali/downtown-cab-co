@@ -15,6 +15,7 @@ const types = {
 http.createServer((req, res) => {
   let pathname = decodeURIComponent(req.url.split('?')[0]);
   if (pathname === '/') pathname = '/index.html';
+  if (pathname === '/portal' || pathname === '/portal/') pathname = '/portal.html';
   const filePath = path.join(root, pathname);
 
   if (!filePath.startsWith(root)) {
@@ -35,4 +36,5 @@ http.createServer((req, res) => {
   });
 }).listen(port, () => {
   console.log(`Down Town Cab Co dev server: http://localhost:${port}`);
+  console.log(`Portal: http://localhost:${port}/portal`);
 });
