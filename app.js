@@ -574,14 +574,14 @@ function renderDashboard() {
       <div class="stats-grid" style="margin-top:8px;">
         ${statCard('Empleados', DB.users.length, 'En plantilla', {icon:'users'})}
         ${statCard('Servicios del mes', monthActs, 'Toda la plantilla', {icon:'activity'})}
-        ${statCard('Ausencias pendientes', pendingAll, 'Requieren revisiÃ³n', {icon:'calendar', accent: pendingAll>0})}
+        ${statCard('Ausencias pendientes', pendingAll, 'Requieren revisión', {icon:'calendar', accent: pendingAll>0})}
         ${statCard('Comunicados', DB.announcements.length, 'Publicados', {icon:'megaphone'})}
       </div>`;
   }
 
   $('#content').innerHTML = `
     <div class="panel active">
-      ${panelHeader('Bienvenido, ' + escapeHTML(u.name.split(' ')[0]), 'AquÃ­ tienes un resumen de tu actividad en Down Town Cab Co.')}
+      ${panelHeader('Bienvenido, ' + escapeHTML(u.name.split(' ')[0]), 'Aquí tienes un resumen de tu actividad en Down Town Cab Co.')}
       <div class="stats-grid">
         ${statCard('Mis servicios', myActs.length, 'Total registrados', {icon:'clipboard'})}
         ${statCard('Ausencias', myAbs.length, pendingAbs + ' pendiente(s)', {icon:'calendar'})}
@@ -592,7 +592,7 @@ function renderDashboard() {
       <div class="grid-2">
         <div class="card">
           <div class="card-header">
-            <div><div class="card-title">Actividad reciente</div><div class="card-sub">Tus Ãºltimos servicios registrados</div></div>
+            <div><div class="card-title">Actividad reciente</div><div class="card-sub">Tus últimos servicios registrados</div></div>
             <button class="btn btn-outline btn-sm" data-goto="my-activities">Ver todo</button>
           </div>
           <div class="card-body no-pad">
@@ -603,16 +603,16 @@ function renderDashboard() {
                   <tr>
                     <td>${escapeHTML(fmtDate(a.date))}</td>
                     <td>${escapeHTML(a.type)}</td>
-                    <td>${escapeHTML(a.origin || 'â€”')} â†’ ${escapeHTML(a.destination || 'â€”')}</td>
+                    <td>${escapeHTML(a.origin || '—')} â†’ ${escapeHTML(a.destination || '—')}</td>
                     <td>${fmtMoney(a.amount)}</td>
-                  </tr>`).join('') : emptyRow(4,'No has registrado actividades todavÃ­a.')}
+                  </tr>`).join('') : emptyRow(4,'No has registrado actividades todavía.')}
               </tbody>
             </table></div>
           </div>
         </div>
         <div class="card">
           <div class="card-header">
-            <div><div class="card-title">Comunicados</div><div class="card-sub">Ãšltimos anuncios de la empresa</div></div>
+            <div><div class="card-title">Comunicados</div><div class="card-sub">Últimos anuncios de la empresa</div></div>
             <button class="btn btn-outline btn-sm" data-goto="announcements">Ver todos</button>
           </div>
           <div class="item-list">
@@ -620,14 +620,14 @@ function renderDashboard() {
               <div class="list-item">
                 <div style="min-width:0;">
                   <div class="list-item-title">${escapeHTML(a.title)}</div>
-                  <div class="list-item-meta">${escapeHTML(fmtDate(a.date))} Â· ${escapeHTML(a.author || 'DirecciÃ³n')}</div>
+                  <div class="list-item-meta">${escapeHTML(fmtDate(a.date))} · ${escapeHTML(a.author || 'Dirección')}</div>
                 </div>
               </div>`).join('') : `<div class="list-empty">No hay comunicados por ahora.</div>`}
           </div>
         </div>
       </div>
       <div class="section-note">
-        <strong>Notificaciones:</strong> tienes ${unread} notificaciÃ³n(es) sin leer. ${unread ? 'Revisa el apartado de notificaciones para ponerte al dÃ­a.' : 'EstÃ¡s al dÃ­a.'}
+        <strong>Notificaciones:</strong> tienes ${unread} notificación(es) sin leer. ${unread ? 'Revisa el apartado de notificaciones para ponerte al día.' : 'Estás al día.'}
       </div>
     </div>`;
 
@@ -644,17 +644,17 @@ function bindGoto() {
 // --------------------------------------------------
 function renderProfile() {
   const u = currentUser();
-  setTopbar('Mi perfil', 'Datos, fotografÃ­a, identificador y rango');
+  setTopbar('Mi perfil', 'Datos, fotografía, identificador y rango');
   const acts = DB.activities.filter(a => a.userId === u.id).length;
   const infra = DB.infractions.filter(a => a.userId === u.id).length;
   $('#content').innerHTML = `
     <div class="panel active">
-      ${panelHeader('Mi perfil', 'Consulta y actualiza tu informaciÃ³n personal.')}
+      ${panelHeader('Mi perfil', 'Consulta y actualiza tu información personal.')}
       <div class="profile-hero">
         <div class="avatar avatar-lg" id="profile-avatar">${u.photo ? `<img src="${escapeHTML(u.photo)}" alt="Foto de perfil">` : escapeHTML(initials(u.name))}</div>
         <div class="profile-hero-info">
           <div class="profile-name">${escapeHTML(u.name)}</div>
-          <div class="profile-meta">${escapeHTML(u.rank || 'Sin rango asignado')} Â· ${escapeHTML(roleLabel(u.role))}</div>
+          <div class="profile-meta">${escapeHTML(u.rank || 'Sin rango asignado')} · ${escapeHTML(roleLabel(u.role))}</div>
           <div class="profile-badges">
             ${roleBadge(u.role)}
             ${statusBadge(u.status)}
@@ -668,16 +668,16 @@ function renderProfile() {
 
       <div class="grid-2 equal">
         <div class="card">
-          <div class="card-header"><div><div class="card-title">Datos personales</div><div class="card-sub">InformaciÃ³n de tu ficha</div></div></div>
+          <div class="card-header"><div><div class="card-title">Datos personales</div><div class="card-sub">Información de tu ficha</div></div></div>
           <div class="card-body">
             <div class="info-grid">
               <div class="info-item"><span class="info-label">Nombre completo</span><div class="info-value">${escapeHTML(u.name)}</div></div>
               <div class="info-item"><span class="info-label">Usuario</span><div class="info-value">${escapeHTML(u.username)}</div></div>
-              <div class="info-item"><span class="info-label">Identificador / DNI</span><div class="info-value">${escapeHTML(u.dni || 'â€”')}</div></div>
-              <div class="info-item"><span class="info-label">Rango</span><div class="info-value">${escapeHTML(u.rank || 'â€”')}</div></div>
-              <div class="info-item"><span class="info-label">TelÃ©fono</span><div class="info-value">${escapeHTML(u.phone || 'â€”')}</div></div>
-              <div class="info-item"><span class="info-label">Correo</span><div class="info-value">${escapeHTML(u.email || 'â€”')}</div></div>
-              <div class="info-item"><span class="info-label">Fecha de incorporaciÃ³n</span><div class="info-value">${escapeHTML(fmtDate(u.joined))}</div></div>
+              <div class="info-item"><span class="info-label">Identificador / DNI</span><div class="info-value">${escapeHTML(u.dni || '—')}</div></div>
+              <div class="info-item"><span class="info-label">Rango</span><div class="info-value">${escapeHTML(u.rank || '—')}</div></div>
+              <div class="info-item"><span class="info-label">Teléfono</span><div class="info-value">${escapeHTML(u.phone || '—')}</div></div>
+              <div class="info-item"><span class="info-label">Correo</span><div class="info-value">${escapeHTML(u.email || '—')}</div></div>
+              <div class="info-item"><span class="info-label">Fecha de incorporación</span><div class="info-value">${escapeHTML(fmtDate(u.joined))}</div></div>
               <div class="info-item"><span class="info-label">Estado</span><div class="info-value">${statusBadge(u.status)}</div></div>
             </div>
           </div>
@@ -688,10 +688,10 @@ function renderProfile() {
             <div class="info-grid">
               <div class="info-item"><span class="info-label">Servicios registrados</span><div class="info-value">${acts}</div></div>
               <div class="info-item"><span class="info-label">Infracciones</span><div class="info-value">${infra}</div></div>
-              <div class="info-item" style="grid-column: span 2; padding-right:0;"><span class="info-label">Bio / nota</span><div class="info-value">${escapeHTML(u.bio || 'Sin descripciÃ³n.')}</div></div>
+              <div class="info-item" style="grid-column: span 2; padding-right:0;"><span class="info-label">Bio / nota</span><div class="info-value">${escapeHTML(u.bio || 'Sin descripción.')}</div></div>
             </div>
             <div class="divider"></div>
-            <div class="section-note">Para cambios de rango, identificador oficial o estado laboral, contacta con Recursos Humanos o AdministraciÃ³n.</div>
+            <div class="section-note">Para cambios de rango, identificador oficial o estado laboral, contacta con Recursos Humanos o Administración.</div>
           </div>
         </div>
       </div>
@@ -708,12 +708,12 @@ function openProfileEditor() {
     body: `
       <div class="form-grid">
         <div class="field"><label>Nombre completo</label><input id="ep-name" value="${escapeHTML(u.name)}"></div>
-        <div class="field"><label>TelÃ©fono</label><input id="ep-phone" value="${escapeHTML(u.phone||'')}"></div>
+        <div class="field"><label>Teléfono</label><input id="ep-phone" value="${escapeHTML(u.phone||'')}"></div>
         <div class="field"><label>Correo</label><input id="ep-email" type="email" value="${escapeHTML(u.email||'')}"></div>
         <div class="field"><label>URL de foto (opcional)</label><input id="ep-photo" value="${escapeHTML(u.photo||'')}" placeholder="https://..."></div>
         <div class="field full"><label>Bio</label><textarea id="ep-bio">${escapeHTML(u.bio||'')}</textarea></div>
-        <div class="field"><label>Nueva contraseÃ±a (opcional)</label><input id="ep-pass" type="password" placeholder="Dejar en blanco para no cambiar"></div>
-        <div class="field"><label>Confirmar contraseÃ±a</label><input id="ep-pass2" type="password" placeholder="Repite la nueva contraseÃ±a"></div>
+        <div class="field"><label>Nueva contraseña (opcional)</label><input id="ep-pass" type="password" placeholder="Dejar en blanco para no cambiar"></div>
+        <div class="field"><label>Confirmar contraseña</label><input id="ep-pass2" type="password" placeholder="Repite la nueva contraseña"></div>
       </div>
     `,
     footer: `
@@ -731,11 +731,11 @@ function openProfileEditor() {
     const pass = $('#ep-pass').value;
     const pass2 = $('#ep-pass2').value;
     if (!name) { toast('El nombre es obligatorio.', 'error'); return; }
-    if (pass && pass !== pass2) { toast('Las contraseÃ±as no coinciden.', 'error'); return; }
+    if (pass && pass !== pass2) { toast('Las contraseñas no coinciden.', 'error'); return; }
     const user = DB.users.find(x => x.id === u.id);
     user.name = name; user.phone = phone; user.email = email; user.photo = photo; user.bio = bio;
     if (pass) user.password = pass;
-    logAudit('Perfil actualizado', `${user.name} actualizÃ³ su perfil.`);
+    logAudit('Perfil actualizado', `${user.name} actualizó su perfil.`);
     saveDB();
     closeModal();
     toast('Perfil actualizado correctamente.', 'success');
@@ -759,7 +759,7 @@ function renderMyActivities() {
       <div class="stats-grid three">
         ${statCard('Servicios este mes', totalMonth.length, 'En el mes actual', {icon:'clipboard'})}
         ${statCard('Importe del mes', fmtMoney(sumMonth), 'Suma de servicios registrados', {icon:'money', money:true})}
-        ${statCard('Total histÃ³rico', mine.length, 'Servicios acumulados', {icon:'history'})}
+        ${statCard('Total histórico', mine.length, 'Servicios acumulados', {icon:'history'})}
       </div>
       <div class="card">
         <div class="card-header"><div><div class="card-title">Mis actividades</div><div class="card-sub">Historial personal de servicios</div></div></div>
@@ -771,12 +771,12 @@ function renderMyActivities() {
                 <tr>
                   <td>${escapeHTML(fmtDate(a.date))}</td>
                   <td>${escapeHTML(a.type)}</td>
-                  <td>${escapeHTML(a.origin||'â€”')}</td>
-                  <td>${escapeHTML(a.destination||'â€”')}</td>
+                  <td>${escapeHTML(a.origin||'—')}</td>
+                  <td>${escapeHTML(a.destination||'—')}</td>
                   <td>${fmtMoney(a.amount)}</td>
-                  <td>${escapeHTML(a.notes||'â€”')}</td>
+                  <td>${escapeHTML(a.notes||'—')}</td>
                   <td><button class="btn btn-outline btn-sm btn-icon" data-del-act="${a.id}" title="Eliminar">âœ•</button></td>
-                </tr>`).join('') : emptyRow(7,'No hay actividades registradas. AÃ±ade tu primer servicio.')}
+                </tr>`).join('') : emptyRow(7,'No hay actividades registradas. Añade tu primer servicio.')}
             </tbody>
           </table></div>
         </div>
@@ -786,9 +786,9 @@ function renderMyActivities() {
   $('#btn-new-activity').addEventListener('click', () => openActivityModal());
   $$('#content [data-del-act]').forEach(btn => btn.addEventListener('click', () => {
     const id = btn.dataset.delAct;
-    if (!confirm('Â¿Eliminar esta actividad?')) return;
+    if (!confirm('¿Eliminar esta actividad?')) return;
     DB.activities = DB.activities.filter(a => a.id !== id);
-    logAudit('Actividad eliminada', `${u.name} eliminÃ³ una actividad.`);
+    logAudit('Actividad eliminada', `${u.name} eliminó una actividad.`);
     saveDB(); toast('Actividad eliminada.', 'success'); renderMyActivities();
   }));
 }
@@ -825,7 +825,7 @@ function openActivityModal() {
     const notes = $('#act-notes').value.trim();
     if (!date) { toast('La fecha es obligatoria.', 'error'); return; }
     DB.activities.unshift({ id: uid('act'), userId: u.id, date, type, origin, destination, amount: isNaN(amount)?0:amount, notes, createdAt: nowISO() });
-    logAudit('Actividad registrada', `${u.name} registrÃ³ un servicio (${type}, ${fmtMoney(amount)}).`);
+    logAudit('Actividad registrada', `${u.name} registró un servicio (${type}, ${fmtMoney(amount)}).`);
     saveDB(); closeModal(); toast('Servicio registrado.', 'success'); renderMyActivities(); renderSidebar();
   };
 }
@@ -846,7 +846,7 @@ function renderMyHistory() {
       ${panelHeader('Historial de actividades', 'Consulta todas tus actividades registradas.')}
       <div class="card">
         <div class="card-header">
-          <div><div class="card-title">Todas mis actividades</div><div class="card-sub">${filtered.length} registro(s) Â· Total: ${fmtMoney(total)}</div></div>
+          <div><div class="card-title">Todas mis actividades</div><div class="card-sub">${filtered.length} registro(s) · Total: ${fmtMoney(total)}</div></div>
           <div class="action-row">
             <input class="small-select" id="hist-search" placeholder="Buscar..." value="${escapeHTML(q)}" style="min-width:220px;">
           </div>
@@ -859,10 +859,10 @@ function renderMyHistory() {
                 <tr>
                   <td>${escapeHTML(fmtDate(a.date))}</td>
                   <td>${escapeHTML(a.type)}</td>
-                  <td>${escapeHTML(a.origin||'â€”')}</td>
-                  <td>${escapeHTML(a.destination||'â€”')}</td>
+                  <td>${escapeHTML(a.origin||'—')}</td>
+                  <td>${escapeHTML(a.destination||'—')}</td>
                   <td>${fmtMoney(a.amount)}</td>
-                  <td>${escapeHTML(a.notes||'â€”')}</td>
+                  <td>${escapeHTML(a.notes||'—')}</td>
                 </tr>`).join('') : emptyRow(6,'No se encontraron actividades.')}
             </tbody>
           </table></div>
@@ -901,9 +901,9 @@ function renderMyAbsences() {
                   <td>${escapeHTML(a.type)}</td>
                   <td>${escapeHTML(fmtDate(a.from))}</td>
                   <td>${escapeHTML(fmtDate(a.to))}</td>
-                  <td>${escapeHTML(a.reason||'â€”')}</td>
+                  <td>${escapeHTML(a.reason||'—')}</td>
                   <td>${statusBadge(a.status)}</td>
-                  <td>${escapeHTML(a.resolvedBy||'â€”')}</td>
+                  <td>${escapeHTML(a.resolvedBy||'—')}</td>
                 </tr>`).join('') : emptyRow(6,'No has solicitado ausencias.')}
             </tbody>
           </table></div>
@@ -918,7 +918,7 @@ function renderMyAbsences() {
       body: `
         <div class="form-grid">
           <div class="field"><label>Tipo</label>
-            <select id="ab-type"><option>Permiso</option><option>Vacaciones</option><option>Baja mÃ©dica</option><option>Asunto personal</option><option>Otro</option></select>
+            <select id="ab-type"><option>Permiso</option><option>Vacaciones</option><option>Baja médica</option><option>Asunto personal</option><option>Otro</option></select>
           </div>
           <div class="field"><label>Desde</label><input id="ab-from" type="date" value="${todayISO()}"></div>
           <div class="field"><label>Hasta</label><input id="ab-to" type="date" value="${todayISO()}"></div>
@@ -935,7 +935,7 @@ function renderMyAbsences() {
       if (!from || !to) { toast('Indica las fechas.', 'error'); return; }
       if (to < from) { toast('La fecha final no puede ser anterior a la inicial.', 'error'); return; }
       DB.absences.unshift({ id: uid('abs'), userId: u.id, type, from, to, reason, status: 'pendiente', createdAt: nowISO(), resolvedBy:'', resolvedAt:'' });
-      logAudit('Solicitud de ausencia', `${u.name} solicitÃ³ ${type.toLowerCase()} (${from} a ${to}).`);
+      logAudit('Solicitud de ausencia', `${u.name} solicitó ${type.toLowerCase()} (${from} a ${to}).`);
       notifyRole('rrhh', `${u.name} ha solicitado una ausencia (${type}).`, 'alert');
       notifyRole('admin', `${u.name} ha solicitado una ausencia (${type}).`, 'alert');
       saveDB(); closeModal(); toast('Solicitud enviada.', 'success'); renderMyAbsences(); renderSidebar();
@@ -952,11 +952,11 @@ function renderMyRank() {
   const history = [...DB.rankHistory].filter(r => r.userId === u.id).sort((a,b)=> (b.date||'').localeCompare(a.date||''));
   $('#content').innerHTML = `
     <div class="panel active">
-      ${panelHeader('Mi rango', 'Tu posiciÃ³n actual y el historial de cambios de rango.')}
+      ${panelHeader('Mi rango', 'Tu posición actual y el historial de cambios de rango.')}
       <div class="stats-grid three">
-        ${statCard('Rango actual', u.rank || 'Sin rango', 'PosiciÃ³n dentro de la empresa', {icon:'badge', accent:true})}
+        ${statCard('Rango actual', u.rank || 'Sin rango', 'Posición dentro de la empresa', {icon:'badge', accent:true})}
         ${statCard('Cambios de rango', history.length, 'Movimientos registrados', {icon:'history'})}
-        ${statCard('Estado', u.status === 'activo' ? 'Activo' : 'Inactivo', 'SituaciÃ³n laboral', {icon:'shield'})}
+        ${statCard('Estado', u.status === 'activo' ? 'Activo' : 'Inactivo', 'Situación laboral', {icon:'shield'})}
       </div>
       <div class="card">
         <div class="card-header"><div><div class="card-title">Historial de ascensos y descensos</div><div class="card-sub">Registro de cambios de rango</div></div></div>
@@ -967,10 +967,10 @@ function renderMyRank() {
               ${history.length ? history.map(h => `
                 <tr>
                   <td>${escapeHTML(fmtDate(h.date))}</td>
-                  <td>${escapeHTML(h.from || 'â€”')}</td>
-                  <td><strong>${escapeHTML(h.to || 'â€”')}</strong></td>
-                  <td>${escapeHTML(h.reason || 'â€”')}</td>
-                  <td>${escapeHTML(h.by || 'â€”')}</td>
+                  <td>${escapeHTML(h.from || '—')}</td>
+                  <td><strong>${escapeHTML(h.to || '—')}</strong></td>
+                  <td>${escapeHTML(h.reason || '—')}</td>
+                  <td>${escapeHTML(h.by || '—')}</td>
                 </tr>`).join('') : emptyRow(5,'No hay cambios de rango registrados.')}
             </tbody>
           </table></div>
@@ -992,21 +992,21 @@ function renderMyInfractions() {
       <div class="stats-grid three">
         ${statCard('Total', mine.length, 'Infracciones registradas', {icon:'alert', accent: mine.length>0})}
         ${statCard('Leves', mine.filter(i=>i.severity==='leve').length, 'Faltas leves', {icon:'alert'})}
-        ${statCard('Graves/Medias', mine.filter(i=>i.severity==='grave'||i.severity==='media').length, 'Requieren atenciÃ³n', {icon:'alert'})}
+        ${statCard('Graves/Medias', mine.filter(i=>i.severity==='grave'||i.severity==='media').length, 'Requieren atención', {icon:'alert'})}
       </div>
       <div class="card">
         <div class="card-header"><div><div class="card-title">Registro de infracciones</div><div class="card-sub">Strikes y faltas</div></div></div>
         <div class="card-body no-pad">
           <div class="table-wrap"><table class="data-table">
-            <thead><tr><th>Fecha</th><th>Tipo</th><th>Severidad</th><th>DescripciÃ³n</th><th>Registrada por</th></tr></thead>
+            <thead><tr><th>Fecha</th><th>Tipo</th><th>Severidad</th><th>Descripción</th><th>Registrada por</th></tr></thead>
             <tbody>
               ${mine.length ? mine.map(i => `
                 <tr>
                   <td>${escapeHTML(fmtDate(i.date))}</td>
                   <td>${escapeHTML(i.type)}</td>
                   <td>${statusBadge(i.severity)}</td>
-                  <td>${escapeHTML(i.description||'â€”')}</td>
-                  <td>${escapeHTML(i.createdBy||'â€”')}</td>
+                  <td>${escapeHTML(i.description||'—')}</td>
+                  <td>${escapeHTML(i.createdBy||'—')}</td>
                 </tr>`).join('') : emptyRow(5,'No tienes infracciones registradas.')}
             </tbody>
           </table></div>
@@ -1028,8 +1028,8 @@ function renderMyBonuses() {
     <div class="panel active">
       ${panelHeader('Mis bonificaciones', 'Consulta tus bonos semanales y recompensas.')}
       <div class="stats-grid three">
-        ${statCard('Bono esta semana', fmtMoney(weekTotal), thisWeek.length ? 'Tienes bonificaciÃ³n activa' : 'Sin bono esta semana', {icon:'star', accent: weekTotal>0, money:true})}
-        ${statCard('Bonos recibidos', mine.length, 'Total histÃ³rico', {icon:'star'})}
+        ${statCard('Bono esta semana', fmtMoney(weekTotal), thisWeek.length ? 'Tienes bonificación activa' : 'Sin bono esta semana', {icon:'star', accent: weekTotal>0, money:true})}
+        ${statCard('Bonos recibidos', mine.length, 'Total histórico', {icon:'star'})}
         ${statCard('Total acumulado', fmtMoney(mine.reduce((s,b)=>s+Number(b.amount||0),0)), 'Suma de bonificaciones', {icon:'money', money:true})}
       </div>
       <div class="card">
@@ -1041,10 +1041,10 @@ function renderMyBonuses() {
               ${mine.length ? mine.map(b => `
                 <tr>
                   <td>${escapeHTML(fmtDate(b.date))}</td>
-                  <td>${escapeHTML(b.week||'â€”')}</td>
+                  <td>${escapeHTML(b.week||'—')}</td>
                   <td><strong>${fmtMoney(b.amount)}</strong></td>
-                  <td>${escapeHTML(b.reason||'â€”')}</td>
-                  <td>${escapeHTML(b.createdBy||'â€”')}</td>
+                  <td>${escapeHTML(b.reason||'—')}</td>
+                  <td>${escapeHTML(b.createdBy||'—')}</td>
                 </tr>`).join('') : emptyRow(5,'No tienes bonificaciones registradas.')}
             </tbody>
           </table></div>
@@ -1065,7 +1065,7 @@ function renderAnnouncements() {
     <div class="panel active">
       ${panelHeader('Comunicados internos', 'Circulares y anuncios oficiales de Down Town Cab Co.')}
       <div class="card">
-        <div class="card-header"><div><div class="card-title">TablÃ³n de comunicados</div><div class="card-sub">${list.length} comunicado(s)</div></div></div>
+        <div class="card-header"><div><div class="card-title">Tablón de comunicados</div><div class="card-sub">${list.length} comunicado(s)</div></div></div>
         <div class="item-list">
           ${list.length ? list.map(a => `
             <div class="list-item" style="display:block;">
@@ -1073,7 +1073,7 @@ function renderAnnouncements() {
                 <div class="list-item-title" style="font-size:16px;">${escapeHTML(a.title)}</div>
                 <span class="badge badge-gray">${escapeHTML(a.audience === 'todos' ? 'General' : a.audience)}</span>
               </div>
-              <div class="list-item-meta">${escapeHTML(fmtDateTime(a.date))} Â· ${escapeHTML(a.author || 'DirecciÃ³n')}</div>
+              <div class="list-item-meta">${escapeHTML(fmtDateTime(a.date))} · ${escapeHTML(a.author || 'Dirección')}</div>
               <div class="list-item-body">${escapeHTML(a.body).replace(/\n/g,'<br>')}</div>
             </div>`).join('') : `<div class="list-empty">No hay comunicados publicados.</div>`}
         </div>
@@ -1092,10 +1092,10 @@ function renderNotifications() {
   $('#content').innerHTML = `
     <div class="panel active">
       ${panelHeader('Notificaciones', 'Avisos y actualizaciones importantes.', `
-        ${unread ? '<button class="btn btn-outline btn-sm" id="btn-mark-read">Marcar todas como leÃ­das</button>' : ''}
+        ${unread ? '<button class="btn btn-outline btn-sm" id="btn-mark-read">Marcar todas como leídas</button>' : ''}
       `)}
       <div class="card">
-        <div class="card-header"><div><div class="card-title">Bandeja</div><div class="card-sub">${unread} sin leer Â· ${list.length} total</div></div></div>
+        <div class="card-header"><div><div class="card-title">Bandeja</div><div class="card-sub">${unread} sin leer · ${list.length} total</div></div></div>
         <div class="item-list">
           ${list.length ? list.map(n => `
             <div class="list-item notif-item ${n.read ? '' : 'unread'}">
@@ -1104,7 +1104,7 @@ function renderNotifications() {
                 <div class="list-item-title">${escapeHTML(n.text)}</div>
                 <div class="list-item-meta">${escapeHTML(fmtDateTime(n.date))}</div>
               </div>
-              ${!n.read ? `<button class="btn btn-outline btn-sm" data-read-notif="${n.id}">LeÃ­da</button>` : '<span class="badge badge-gray">LeÃ­da</span>'}
+              ${!n.read ? `<button class="btn btn-outline btn-sm" data-read-notif="${n.id}">Leída</button>` : '<span class="badge badge-gray">Leída</span>'}
             </div>`).join('') : `<div class="list-empty">No tienes notificaciones.</div>`}
         </div>
       </div>
@@ -1133,7 +1133,7 @@ function renderHREmployees() {
   const list = DB.users.filter(x => !q || [x.name,x.username,x.dni,x.rank,x.role,x.email].join(' ').toLowerCase().includes(q));
   $('#content').innerHTML = `
     <div class="panel active">
-      ${panelHeader('GestiÃ³n de empleados', 'Crea y gestiona fichas laborales del personal.', `<button class="btn btn-primary btn-sm" id="hr-new-emp">+ Nuevo empleado</button>`)}
+      ${panelHeader('Gestión de empleados', 'Crea y gestiona fichas laborales del personal.', `<button class="btn btn-primary btn-sm" id="hr-new-emp">+ Nuevo empleado</button>`)}
       <div class="card">
         <div class="card-header">
           <div><div class="card-title">Plantilla</div><div class="card-sub">${list.length} empleado(s)</div></div>
@@ -1147,8 +1147,8 @@ function renderHREmployees() {
                 <tr>
                   <td><strong>${escapeHTML(emp.name)}</strong><div style="font-size:12px;color:#7A7974;">${escapeHTML(emp.email||'')}</div></td>
                   <td>${escapeHTML(emp.username)}</td>
-                  <td>${escapeHTML(emp.dni||'â€”')}</td>
-                  <td>${escapeHTML(emp.rank||'â€”')}</td>
+                  <td>${escapeHTML(emp.dni||'—')}</td>
+                  <td>${escapeHTML(emp.rank||'—')}</td>
                   <td>${roleBadge(emp.role)}</td>
                   <td>${statusBadge(emp.status)}</td>
                   <td><div class="action-row">
@@ -1185,9 +1185,9 @@ function openEmployeeModal(id) {
       <div class="form-grid">
         <div class="field"><label>Nombre completo</label><input id="em-name" value="${escapeHTML(emp?.name||'')}"></div>
         <div class="field"><label>Usuario</label><input id="em-user" value="${escapeHTML(emp?.username||'')}"></div>
-        <div class="field"><label>ContraseÃ±a ${isNew?'':'(dejar en blanco para no cambiar)'}</label><input id="em-pass" type="text" value="${isNew ? 'dtc123' : ''}" placeholder="${isNew?'':'Sin cambios'}"></div>
+        <div class="field"><label>Contraseña ${isNew?'':'(dejar en blanco para no cambiar)'}</label><input id="em-pass" type="text" value="${isNew ? 'dtc123' : ''}" placeholder="${isNew?'':'Sin cambios'}"></div>
         <div class="field"><label>DNI / Identificador</label><input id="em-dni" value="${escapeHTML(emp?.dni||'')}"></div>
-        <div class="field"><label>TelÃ©fono</label><input id="em-phone" value="${escapeHTML(emp?.phone||'')}"></div>
+        <div class="field"><label>Teléfono</label><input id="em-phone" value="${escapeHTML(emp?.phone||'')}"></div>
         <div class="field"><label>Correo</label><input id="em-email" value="${escapeHTML(emp?.email||'')}"></div>
         <div class="field"><label>Rango</label><input id="em-rank" value="${escapeHTML(emp?.rank||'Conductor Junior')}"></div>
         <div class="field"><label>Rol del sistema</label>
@@ -1203,10 +1203,10 @@ function openEmployeeModal(id) {
             <option value="inactivo" ${emp?.status==='inactivo'?'selected':''}>Inactivo</option>
           </select>
         </div>
-        <div class="field"><label>Fecha de incorporaciÃ³n</label><input id="em-joined" type="date" value="${escapeHTML(emp?.joined||todayISO())}"></div>
+        <div class="field"><label>Fecha de incorporación</label><input id="em-joined" type="date" value="${escapeHTML(emp?.joined||todayISO())}"></div>
         <div class="field full"><label>Bio / nota</label><textarea id="em-bio">${escapeHTML(emp?.bio||'')}</textarea></div>
       </div>
-      ${!isAdmin(u) ? '<div class="section-note mt-16">Como RRHH puedes gestionar fichas, pero los cambios de rol sensibles deben coordinarse con AdministraciÃ³n.</div>' : ''}
+      ${!isAdmin(u) ? '<div class="section-note mt-16">Como RRHH puedes gestionar fichas, pero los cambios de rol sensibles deben coordinarse con Administración.</div>' : ''}
     `,
     footer: `<button class="btn btn-outline btn-sm" id="em-cancel">Cancelar</button><button class="btn btn-primary btn-sm" id="em-save">${isNew?'Crear empleado':'Guardar cambios'}</button>`
   });
@@ -1224,18 +1224,18 @@ function openEmployeeModal(id) {
     const joined = $('#em-joined').value || todayISO();
     const bio = $('#em-bio').value.trim();
     if (!name || !username) { toast('Nombre y usuario son obligatorios.', 'error'); return; }
-    if (isNew && !password) { toast('La contraseÃ±a es obligatoria para nuevos empleados.', 'error'); return; }
+    if (isNew && !password) { toast('La contraseña es obligatoria para nuevos empleados.', 'error'); return; }
     const dup = DB.users.find(x => x.username.toLowerCase() === username && x.id !== (emp?.id));
     if (dup) { toast('Ese nombre de usuario ya existe.', 'error'); return; }
     if (isNew) {
       const newUser = { id: uid('u'), username, password, name, dni, phone, email, role, rank, photo:'', status, joined, bio };
       DB.users.push(newUser);
       notify(newUser.id, 'Tu cuenta en Down Town Cab Co. ha sido creada. Bienvenido/a.', 'info');
-      logAudit('Empleado creado', `Se creÃ³ la ficha de ${name} (${username}).`);
+      logAudit('Empleado creado', `Se creó la ficha de ${name} (${username}).`);
     } else {
       Object.assign(emp, { name, username, dni, phone, email, role, rank, status, joined, bio });
       if (password) emp.password = password;
-      logAudit('Empleado actualizado', `Se actualizÃ³ la ficha de ${name}.`);
+      logAudit('Empleado actualizado', `Se actualizó la ficha de ${name}.`);
     }
     saveDB(); closeModal(); toast(isNew ? 'Empleado creado.' : 'Empleado actualizado.', 'success'); renderHREmployees();
   };
@@ -1251,23 +1251,23 @@ function renderHRHiring() {
   const recent = [...DB.users].sort((a,b)=> (b.joined||'').localeCompare(a.joined||'')).slice(0,8);
   $('#content').innerHTML = `
     <div class="panel active">
-      ${panelHeader('Contrataciones', 'Registra nuevas incorporaciones a la empresa.', `<button class="btn btn-primary btn-sm" id="hr-hire-btn">+ Registrar incorporaciÃ³n</button>`)}
+      ${panelHeader('Contrataciones', 'Registra nuevas incorporaciones a la empresa.', `<button class="btn btn-primary btn-sm" id="hr-hire-btn">+ Registrar incorporación</button>`)}
       <div class="grid-2 equal">
         <div class="card">
-          <div class="card-header"><div><div class="card-title">Nueva incorporaciÃ³n</div><div class="card-sub">Alta rÃ¡pida de personal</div></div></div>
+          <div class="card-header"><div><div class="card-title">Nueva incorporación</div><div class="card-sub">Alta rápida de personal</div></div></div>
           <div class="card-body">
-            <p style="font-size:14px; color:#5E5D58; line-height:1.8; margin-bottom:18px;">Registra un nuevo miembro del equipo creando su ficha laboral, usuario de acceso y rango inicial. El empleado podrÃ¡ entrar al portal con sus credenciales.</p>
+            <p style="font-size:14px; color:#5E5D58; line-height:1.8; margin-bottom:18px;">Registra un nuevo miembro del equipo creando su ficha laboral, usuario de acceso y rango inicial. El empleado podrá entrar al portal con sus credenciales.</p>
             <button class="btn btn-primary btn-sm" id="hr-hire-btn-2">Crear ficha de empleado</button>
           </div>
         </div>
         <div class="card">
-          <div class="card-header"><div><div class="card-title">Ãšltimas incorporaciones</div><div class="card-sub">Ingresos recientes</div></div></div>
+          <div class="card-header"><div><div class="card-title">Últimas incorporaciones</div><div class="card-sub">Ingresos recientes</div></div></div>
           <div class="item-list">
             ${recent.map(emp => `
               <div class="list-item">
                 <div>
                   <div class="list-item-title">${escapeHTML(emp.name)}</div>
-                  <div class="list-item-meta">${escapeHTML(emp.rank||'Sin rango')} Â· ${escapeHTML(fmtDate(emp.joined))}</div>
+                  <div class="list-item-meta">${escapeHTML(emp.rank||'Sin rango')} · ${escapeHTML(fmtDate(emp.joined))}</div>
                 </div>
                 ${roleBadge(emp.role)}
               </div>`).join('')}
@@ -1289,7 +1289,7 @@ function renderHRRanks() {
   const history = [...DB.rankHistory].sort((a,b)=> (b.date||'').localeCompare(a.date||''));
   $('#content').innerHTML = `
     <div class="panel active">
-      ${panelHeader('GestiÃ³n de rangos', 'Gestiona ascensos y descensos del personal.', `<button class="btn btn-primary btn-sm" id="rk-new">+ Registrar cambio</button>`)}
+      ${panelHeader('Gestión de rangos', 'Gestiona ascensos y descensos del personal.', `<button class="btn btn-primary btn-sm" id="rk-new">+ Registrar cambio</button>`)}
       <div class="card">
         <div class="card-header"><div><div class="card-title">Historial de rangos</div><div class="card-sub">${history.length} movimiento(s)</div></div></div>
         <div class="card-body no-pad"><div class="table-wrap"><table class="data-table">
@@ -1299,10 +1299,10 @@ function renderHRRanks() {
               <tr>
                 <td>${escapeHTML(fmtDate(h.date))}</td>
                 <td>${escapeHTML(userName(h.userId))}</td>
-                <td>${escapeHTML(h.from||'â€”')}</td>
-                <td><strong>${escapeHTML(h.to||'â€”')}</strong></td>
-                <td>${escapeHTML(h.reason||'â€”')}</td>
-                <td>${escapeHTML(h.by||'â€”')}</td>
+                <td>${escapeHTML(h.from||'—')}</td>
+                <td><strong>${escapeHTML(h.to||'—')}</strong></td>
+                <td>${escapeHTML(h.reason||'—')}</td>
+                <td>${escapeHTML(h.by||'—')}</td>
               </tr>`).join('') : emptyRow(6,'No hay cambios de rango registrados.')}
           </tbody>
         </table></div></div>
@@ -1316,7 +1316,7 @@ function renderHRRanks() {
       body: `
         <div class="form-grid">
           <div class="field full"><label>Empleado</label><select id="rk-user">${opts}</select></div>
-          <div class="field"><label>Rango anterior</label><input id="rk-from" placeholder="Se rellena automÃ¡ticamente"></div>
+          <div class="field"><label>Rango anterior</label><input id="rk-from" placeholder="Se rellena automáticamente"></div>
           <div class="field"><label>Nuevo rango</label><input id="rk-to" placeholder="Ej: Conductor Senior"></div>
           <div class="field full"><label>Motivo</label><textarea id="rk-reason" placeholder="Motivo del cambio"></textarea></div>
           <div class="field"><label>Fecha</label><input id="rk-date" type="date" value="${todayISO()}"></div>
@@ -1336,7 +1336,7 @@ function renderHRRanks() {
       const emp = DB.users.find(x=>x.id===userId);
       DB.rankHistory.unshift({ id: uid('rk'), userId, from, to, reason, date, by: u.name });
       if (emp) { emp.rank = to; notify(emp.id, `Tu rango ha sido actualizado a: ${to}.`, 'info'); }
-      logAudit('Cambio de rango', `${emp?.name||'Empleado'}: ${from||'â€”'} â†’ ${to}.`);
+      logAudit('Cambio de rango', `${emp?.name||'Empleado'}: ${from||'—'} â†’ ${to}.`);
       saveDB(); closeModal(); toast('Cambio de rango registrado.', 'success'); renderHRRanks();
     };
   });
@@ -1351,11 +1351,11 @@ function renderHRInfractions() {
   const list = [...DB.infractions].sort((a,b)=> (b.date||'').localeCompare(a.date||''));
   $('#content').innerHTML = `
     <div class="panel active">
-      ${panelHeader('Infracciones', 'Registra strikes y faltas al personal.', `<button class="btn btn-primary btn-sm" id="inf-new">+ Registrar infracciÃ³n</button>`)}
+      ${panelHeader('Infracciones', 'Registra strikes y faltas al personal.', `<button class="btn btn-primary btn-sm" id="inf-new">+ Registrar infracción</button>`)}
       <div class="card">
         <div class="card-header"><div><div class="card-title">Registro de infracciones</div><div class="card-sub">${list.length} registro(s)</div></div></div>
         <div class="card-body no-pad"><div class="table-wrap"><table class="data-table">
-          <thead><tr><th>Fecha</th><th>Empleado</th><th>Tipo</th><th>Severidad</th><th>DescripciÃ³n</th><th>Por</th><th></th></tr></thead>
+          <thead><tr><th>Fecha</th><th>Empleado</th><th>Tipo</th><th>Severidad</th><th>Descripción</th><th>Por</th><th></th></tr></thead>
           <tbody>
             ${list.length ? list.map(i => `
               <tr>
@@ -1363,8 +1363,8 @@ function renderHRInfractions() {
                 <td>${escapeHTML(userName(i.userId))}</td>
                 <td>${escapeHTML(i.type)}</td>
                 <td>${statusBadge(i.severity)}</td>
-                <td>${escapeHTML(i.description||'â€”')}</td>
-                <td>${escapeHTML(i.createdBy||'â€”')}</td>
+                <td>${escapeHTML(i.description||'—')}</td>
+                <td>${escapeHTML(i.createdBy||'—')}</td>
                 <td><button class="btn btn-outline btn-sm btn-icon" data-del-inf="${i.id}" title="Eliminar">âœ•</button></td>
               </tr>`).join('') : emptyRow(7,'No hay infracciones registradas.')}
           </tbody>
@@ -1373,9 +1373,9 @@ function renderHRInfractions() {
     </div>`;
   $('#inf-new').addEventListener('click', () => openInfractionModal());
   $$('#content [data-del-inf]').forEach(b => b.addEventListener('click', () => {
-    if (!confirm('Â¿Eliminar esta infracciÃ³n?')) return;
+    if (!confirm('¿Eliminar esta infracción?')) return;
     DB.infractions = DB.infractions.filter(x=>x.id!==b.dataset.delInf);
-    logAudit('InfracciÃ³n eliminada', 'Se eliminÃ³ una infracciÃ³n.'); saveDB(); renderHRInfractions(); toast('InfracciÃ³n eliminada.', 'success');
+    logAudit('Infracción eliminada', 'Se eliminó una infracción.'); saveDB(); renderHRInfractions(); toast('Infracción eliminada.', 'success');
   }));
 }
 
@@ -1383,8 +1383,8 @@ function openInfractionModal() {
   const u = currentUser();
   const opts = DB.users.map(x=>`<option value="${x.id}">${escapeHTML(x.name)}</option>`).join('');
   openModal({
-    title: 'Registrar infracciÃ³n',
-    sub: 'AÃ±ade un strike o falta a un empleado.',
+    title: 'Registrar infracción',
+    sub: 'Añade un strike o falta a un empleado.',
     body: `
       <div class="form-grid">
         <div class="field"><label>Empleado</label><select id="inf-user">${opts}</select></div>
@@ -1395,7 +1395,7 @@ function openInfractionModal() {
         <div class="field"><label>Severidad</label>
           <select id="inf-sev"><option value="leve">Leve</option><option value="media">Media</option><option value="grave">Grave</option></select>
         </div>
-        <div class="field full"><label>DescripciÃ³n</label><textarea id="inf-desc" placeholder="Describe la infracciÃ³n"></textarea></div>
+        <div class="field full"><label>Descripción</label><textarea id="inf-desc" placeholder="Describe la infracción"></textarea></div>
       </div>`,
     footer: `<button class="btn btn-outline btn-sm" id="inf-cancel">Cancelar</button><button class="btn btn-primary btn-sm" id="inf-save">Registrar</button>`
   });
@@ -1406,11 +1406,11 @@ function openInfractionModal() {
     const type = $('#inf-type').value;
     const severity = $('#inf-sev').value;
     const description = $('#inf-desc').value.trim();
-    if (!description) { toast('AÃ±ade una descripciÃ³n.', 'error'); return; }
+    if (!description) { toast('Añade una descripción.', 'error'); return; }
     DB.infractions.unshift({ id: uid('inf'), userId, type, severity, description, date, createdBy: u.name });
-    notify(userId, `Se ha registrado una infracciÃ³n en tu ficha (${type}, ${severity}).`, 'alert');
-    logAudit('InfracciÃ³n registrada', `InfracciÃ³n ${type} (${severity}) para ${userName(userId)}.`);
-    saveDB(); closeModal(); toast('InfracciÃ³n registrada.', 'success'); renderHRInfractions();
+    notify(userId, `Se ha registrado una infracción en tu ficha (${type}, ${severity}).`, 'alert');
+    logAudit('Infracción registrada', `Infracción ${type} (${severity}) para ${userName(userId)}.`);
+    saveDB(); closeModal(); toast('Infracción registrada.', 'success'); renderHRInfractions();
   };
 }
 
@@ -1419,19 +1419,19 @@ function openInfractionModal() {
 // --------------------------------------------------
 function renderHRObservations() {
   const u = currentUser(); if (!isRRHH(u)) return goTo('dashboard');
-  setTopbar('Observaciones', 'AÃ±adir notas internas privadas');
+  setTopbar('Observaciones', 'Añadir notas internas privadas');
   const list = [...DB.observations].sort((a,b)=> (b.date||'').localeCompare(a.date||''));
   $('#content').innerHTML = `
     <div class="panel active">
-      ${panelHeader('Observaciones internas', 'Notas privadas sobre empleados (solo RRHH/Admin).', `<button class="btn btn-primary btn-sm" id="obs-new">+ Nueva observaciÃ³n</button>`)}
+      ${panelHeader('Observaciones internas', 'Notas privadas sobre empleados (solo RRHH/Admin).', `<button class="btn btn-primary btn-sm" id="obs-new">+ Nueva observación</button>`)}
       <div class="card">
-        <div class="card-header"><div><div class="card-title">Notas privadas</div><div class="card-sub">${list.length} observaciÃ³n(es)</div></div></div>
+        <div class="card-header"><div><div class="card-title">Notas privadas</div><div class="card-sub">${list.length} observación(es)</div></div></div>
         <div class="item-list">
           ${list.length ? list.map(o => `
             <div class="list-item">
               <div style="min-width:0; flex:1;">
                 <div class="list-item-title">${escapeHTML(userName(o.userId))}</div>
-                <div class="list-item-meta">${escapeHTML(fmtDate(o.date))} Â· Por ${escapeHTML(o.by||'â€”')}</div>
+                <div class="list-item-meta">${escapeHTML(fmtDate(o.date))} · Por ${escapeHTML(o.by||'—')}</div>
                 <div class="list-item-body">${escapeHTML(o.text)}</div>
               </div>
               <button class="btn btn-outline btn-sm btn-icon" data-del-obs="${o.id}" title="Eliminar">âœ•</button>
@@ -1442,13 +1442,13 @@ function renderHRObservations() {
   $('#obs-new').addEventListener('click', () => {
     const opts = DB.users.map(x=>`<option value="${x.id}">${escapeHTML(x.name)}</option>`).join('');
     openModal({
-      title: 'Nueva observaciÃ³n',
+      title: 'Nueva observación',
       sub: 'Nota interna privada.',
       body: `
         <div class="form-grid">
           <div class="field"><label>Empleado</label><select id="obs-user">${opts}</select></div>
           <div class="field"><label>Fecha</label><input id="obs-date" type="date" value="${todayISO()}"></div>
-          <div class="field full"><label>ObservaciÃ³n</label><textarea id="obs-text" placeholder="Escribe la nota interna..."></textarea></div>
+          <div class="field full"><label>Observación</label><textarea id="obs-text" placeholder="Escribe la nota interna..."></textarea></div>
         </div>`,
       footer: `<button class="btn btn-outline btn-sm" id="obs-cancel">Cancelar</button><button class="btn btn-primary btn-sm" id="obs-save">Guardar</button>`
     });
@@ -1457,16 +1457,16 @@ function renderHRObservations() {
       const userId = $('#obs-user').value;
       const date = $('#obs-date').value || todayISO();
       const text = $('#obs-text').value.trim();
-      if (!text) { toast('Escribe una observaciÃ³n.', 'error'); return; }
+      if (!text) { toast('Escribe una observación.', 'error'); return; }
       DB.observations.unshift({ id: uid('obs'), userId, text, date, by: u.name, private: true });
-      logAudit('ObservaciÃ³n aÃ±adida', `ObservaciÃ³n interna sobre ${userName(userId)}.`);
-      saveDB(); closeModal(); toast('ObservaciÃ³n guardada.', 'success'); renderHRObservations();
+      logAudit('Observación añadida', `Observación interna sobre ${userName(userId)}.`);
+      saveDB(); closeModal(); toast('Observación guardada.', 'success'); renderHRObservations();
     };
   });
   $$('#content [data-del-obs]').forEach(b => b.addEventListener('click', () => {
-    if (!confirm('Â¿Eliminar esta observaciÃ³n?')) return;
+    if (!confirm('¿Eliminar esta observación?')) return;
     DB.observations = DB.observations.filter(x=>x.id!==b.dataset.delObs);
-    saveDB(); renderHRObservations(); toast('ObservaciÃ³n eliminada.', 'success');
+    saveDB(); renderHRObservations(); toast('Observación eliminada.', 'success');
   }));
 }
 
@@ -1483,7 +1483,7 @@ function renderHRAbsences() {
       <div class="card">
         <div class="card-header"><div><div class="card-title">Solicitudes</div><div class="card-sub">${list.filter(a=>a.status==='pendiente').length} pendiente(s)</div></div></div>
         <div class="card-body no-pad"><div class="table-wrap"><table class="data-table">
-          <thead><tr><th>Empleado</th><th>Tipo</th><th>Desde</th><th>Hasta</th><th>Motivo</th><th>Estado</th><th>AcciÃ³n</th></tr></thead>
+          <thead><tr><th>Empleado</th><th>Tipo</th><th>Desde</th><th>Hasta</th><th>Motivo</th><th>Estado</th><th>Acción</th></tr></thead>
           <tbody>
             ${list.length ? list.map(a => `
               <tr>
@@ -1491,7 +1491,7 @@ function renderHRAbsences() {
                 <td>${escapeHTML(a.type)}</td>
                 <td>${escapeHTML(fmtDate(a.from))}</td>
                 <td>${escapeHTML(fmtDate(a.to))}</td>
-                <td>${escapeHTML(a.reason||'â€”')}</td>
+                <td>${escapeHTML(a.reason||'—')}</td>
                 <td>${statusBadge(a.status)}</td>
                 <td>
                   ${a.status === 'pendiente' ? `
@@ -1513,7 +1513,7 @@ function resolveAbsence(id, status) {
   const a = DB.absences.find(x=>x.id===id); if (!a) return;
   a.status = status; a.resolvedBy = u.name; a.resolvedAt = nowISO();
   notify(a.userId, `Tu solicitud de ausencia (${a.type}, ${fmtDate(a.from)}) ha sido ${status}.`, status==='aprobada'?'info':'alert');
-  logAudit('Ausencia ' + status, `${u.name} marcÃ³ como ${status} la ausencia de ${userName(a.userId)}.`);
+  logAudit('Ausencia ' + status, `${u.name} marcó como ${status} la ausencia de ${userName(a.userId)}.`);
   saveDB(); toast('Solicitud ' + status + '.', 'success'); renderHRAbsences(); renderSidebar();
 }
 
@@ -1536,10 +1536,10 @@ function renderHRBonuses() {
               <tr>
                 <td>${escapeHTML(fmtDate(b.date))}</td>
                 <td>${escapeHTML(userName(b.userId))}</td>
-                <td>${escapeHTML(b.week||'â€”')}</td>
+                <td>${escapeHTML(b.week||'—')}</td>
                 <td><strong>${fmtMoney(b.amount)}</strong></td>
-                <td>${escapeHTML(b.reason||'â€”')}</td>
-                <td>${escapeHTML(b.createdBy||'â€”')}</td>
+                <td>${escapeHTML(b.reason||'—')}</td>
+                <td>${escapeHTML(b.createdBy||'—')}</td>
               </tr>`).join('') : emptyRow(6,'No hay bonificaciones registradas.')}
           </tbody>
         </table></div></div>
@@ -1548,7 +1548,7 @@ function renderHRBonuses() {
   $('#bon-new').addEventListener('click', () => {
     const opts = DB.users.map(x=>`<option value="${x.id}">${escapeHTML(x.name)}</option>`).join('');
     openModal({
-      title: 'Conceder bonificaciÃ³n',
+      title: 'Conceder bonificación',
       sub: 'Asigna un bono semanal a un empleado.',
       body: `
         <div class="form-grid">
@@ -1567,11 +1567,11 @@ function renderHRBonuses() {
       const week = $('#bon-week').value.trim() || weekLabel(new Date());
       const date = $('#bon-date').value || todayISO();
       const reason = $('#bon-reason').value.trim();
-      if (!(amount > 0)) { toast('Indica un importe vÃ¡lido.', 'error'); return; }
+      if (!(amount > 0)) { toast('Indica un importe válido.', 'error'); return; }
       DB.bonuses.unshift({ id: uid('bon'), userId, amount, reason, week, date, createdBy: u.name });
-      notify(userId, `Has recibido una bonificaciÃ³n de ${fmtMoney(amount)} (${week}).`, 'info');
-      logAudit('BonificaciÃ³n concedida', `Bono de ${fmtMoney(amount)} para ${userName(userId)}.`);
-      saveDB(); closeModal(); toast('BonificaciÃ³n concedida.', 'success'); renderHRBonuses();
+      notify(userId, `Has recibido una bonificación de ${fmtMoney(amount)} (${week}).`, 'info');
+      logAudit('Bonificación concedida', `Bono de ${fmtMoney(amount)} para ${userName(userId)}.`);
+      saveDB(); closeModal(); toast('Bonificación concedida.', 'success'); renderHRBonuses();
     };
   });
 }
@@ -1607,8 +1607,8 @@ function renderHRActivities() {
                 <td>${escapeHTML(fmtDate(a.date))}</td>
                 <td>${escapeHTML(userName(a.userId))}</td>
                 <td>${escapeHTML(a.type)}</td>
-                <td>${escapeHTML(a.origin||'â€”')}</td>
-                <td>${escapeHTML(a.destination||'â€”')}</td>
+                <td>${escapeHTML(a.origin||'—')}</td>
+                <td>${escapeHTML(a.destination||'—')}</td>
                 <td>${fmtMoney(a.amount)}</td>
               </tr>`).join('') : emptyRow(6,'No hay actividades registradas.')}
           </tbody>
@@ -1638,8 +1638,8 @@ function renderAnnouncementsAdmin(title, sub, adminMode) {
             <div class="list-item">
               <div style="min-width:0; flex:1;">
                 <div class="list-item-title">${escapeHTML(a.title)}</div>
-                <div class="list-item-meta">${escapeHTML(fmtDateTime(a.date))} Â· ${escapeHTML(a.author||'â€”')} Â· ${escapeHTML(a.audience||'todos')}</div>
-                <div class="list-item-body">${escapeHTML(a.body).slice(0,180)}${a.body.length>180?'â€¦':''}</div>
+                <div class="list-item-meta">${escapeHTML(fmtDateTime(a.date))} · ${escapeHTML(a.author||'—')} · ${escapeHTML(a.audience||'todos')}</div>
+                <div class="list-item-body">${escapeHTML(a.body).slice(0,180)}${a.body.length>180?'…':''}</div>
               </div>
               <div class="action-row">
                 <button class="btn btn-outline btn-sm" data-del-ann="${a.id}">Eliminar</button>
@@ -1650,9 +1650,9 @@ function renderAnnouncementsAdmin(title, sub, adminMode) {
     </div>`;
   $('#ann-new').addEventListener('click', () => openAnnouncementModal());
   $$('#content [data-del-ann]').forEach(b => b.addEventListener('click', () => {
-    if (!confirm('Â¿Eliminar este comunicado?')) return;
+    if (!confirm('¿Eliminar este comunicado?')) return;
     DB.announcements = DB.announcements.filter(x=>x.id!==b.dataset.delAnn);
-    logAudit('Comunicado eliminado', 'Se eliminÃ³ un comunicado.'); saveDB(); toast('Comunicado eliminado.', 'success');
+    logAudit('Comunicado eliminado', 'Se eliminó un comunicado.'); saveDB(); toast('Comunicado eliminado.', 'success');
     adminMode ? renderAdminAnnouncements() : renderHRAnnouncements();
   }));
 }
@@ -1664,9 +1664,9 @@ function openAnnouncementModal() {
     wide: true,
     body: `
       <div class="form-grid">
-        <div class="field full"><label>TÃ­tulo</label><input id="ann-title" placeholder="TÃ­tulo del comunicado"></div>
+        <div class="field full"><label>Título</label><input id="ann-title" placeholder="Título del comunicado"></div>
         <div class="field"><label>Audiencia</label>
-          <select id="ann-audience"><option value="todos">Todos</option><option value="empleados">Empleados</option><option value="rrhh">RRHH</option><option value="admin">AdministraciÃ³n</option></select>
+          <select id="ann-audience"><option value="todos">Todos</option><option value="empleados">Empleados</option><option value="rrhh">RRHH</option><option value="admin">Administración</option></select>
         </div>
         <div class="field"><label>Fecha</label><input id="ann-date" type="datetime-local" value="${new Date().toISOString().slice(0,16)}"></div>
         <div class="field full"><label>Mensaje</label><textarea id="ann-body" style="min-height:160px;" placeholder="Escribe el comunicado..."></textarea></div>
@@ -1679,7 +1679,7 @@ function openAnnouncementModal() {
     const body = $('#ann-body').value.trim();
     const audience = $('#ann-audience').value;
     const dateVal = $('#ann-date').value;
-    if (!title || !body) { toast('TÃ­tulo y mensaje son obligatorios.', 'error'); return; }
+    if (!title || !body) { toast('Título y mensaje son obligatorios.', 'error'); return; }
     const date = dateVal ? new Date(dateVal).toISOString() : nowISO();
     DB.announcements.unshift({ id: uid('ann'), title, body, date, author: u.name, audience });
     const targets = audience === 'todos' ? DB.users.filter(x=>x.status==='activo') : DB.users.filter(x=>x.status==='activo' && x.role===audience);
@@ -1697,7 +1697,7 @@ function openAnnouncementModal() {
 // --------------------------------------------------
 function renderAdminOverview() {
   const u = currentUser(); if (!isAdmin(u)) return goTo('dashboard');
-  setTopbar('Resumen general', 'VisiÃ³n global de la empresa');
+  setTopbar('Resumen general', 'Visión global de la empresa');
   const active = DB.users.filter(x=>x.status==='activo').length;
   const monthActs = DB.activities.filter(a => (a.date||'').slice(0,7) === thisMonth());
   const monthIncome = DB.accounting.filter(m => m.type==='income' && (m.date||'').slice(0,7) === thisMonth()).reduce((s,m)=>s+Number(m.amount||0),0);
@@ -1716,12 +1716,12 @@ function renderAdminOverview() {
       </div>
       <div class="grid-2">
         <div class="card">
-          <div class="card-header"><div><div class="card-title">Estado de la empresa</div><div class="card-sub">Indicadores rÃ¡pidos</div></div></div>
+          <div class="card-header"><div><div class="card-title">Estado de la empresa</div><div class="card-sub">Indicadores rápidos</div></div></div>
           <div class="card-body">
             <div class="info-grid">
               <div class="info-item"><span class="info-label">CEO</span><div class="info-value">${escapeHTML(DB.settings.ceo || 'Frank Tower')}</div></div>
               <div class="info-item"><span class="info-label">Empresa</span><div class="info-value">${escapeHTML(DB.settings.companyName || 'Down Town Cab Co.')}</div></div>
-              <div class="info-item"><span class="info-label">VehÃ­culos en flota</span><div class="info-value">${DB.fleet.length}</div></div>
+              <div class="info-item"><span class="info-label">Vehículos en flota</span><div class="info-value">${DB.fleet.length}</div></div>
               <div class="info-item"><span class="info-label">Operativos</span><div class="info-value">${DB.fleet.filter(v=>v.status==='operativo').length}</div></div>
               <div class="info-item"><span class="info-label">Ingresos del mes</span><div class="info-value">${fmtMoney(monthIncome)}</div></div>
               <div class="info-item"><span class="info-label">Gastos del mes</span><div class="info-value">${fmtMoney(monthExpense)}</div></div>
@@ -1729,13 +1729,13 @@ function renderAdminOverview() {
           </div>
         </div>
         <div class="card">
-          <div class="card-header"><div><div class="card-title">Actividad reciente</div><div class="card-sub">Ãšltimas acciones del sistema</div></div><button class="btn btn-outline btn-sm" data-goto="admin-audit">Ver auditorÃ­a</button></div>
+          <div class="card-header"><div><div class="card-title">Actividad reciente</div><div class="card-sub">Últimas acciones del sistema</div></div><button class="btn btn-outline btn-sm" data-goto="admin-audit">Ver auditoría</button></div>
           <div class="item-list">
             ${recentAudit.map(a => `
               <div class="list-item">
                 <div style="min-width:0;">
                   <div class="list-item-title">${escapeHTML(a.action)}</div>
-                  <div class="list-item-meta">${escapeHTML(a.user)} Â· ${escapeHTML(fmtDateTime(a.date))}</div>
+                  <div class="list-item-meta">${escapeHTML(a.user)} · ${escapeHTML(fmtDateTime(a.date))}</div>
                   <div class="list-item-body">${escapeHTML(a.detail||'')}</div>
                 </div>
               </div>`).join('')}
@@ -1751,13 +1751,13 @@ function renderAdminOverview() {
 // --------------------------------------------------
 function renderAdminEmployees() {
   const u = currentUser(); if (!isAdmin(u)) return goTo('dashboard');
-  setTopbar('GestiÃ³n de empleados', 'Control completo de trabajadores');
+  setTopbar('Gestión de empleados', 'Control completo de trabajadores');
   // reuse HR employees UI but with delete option
   const q = ($('#adm-emp-q')?.value || '').toLowerCase();
   const list = DB.users.filter(x => !q || [x.name,x.username,x.dni,x.rank,x.role,x.email].join(' ').toLowerCase().includes(q));
   $('#content').innerHTML = `
     <div class="panel active">
-      ${panelHeader('GestiÃ³n de empleados', 'Control completo de trabajadores.', `<button class="btn btn-primary btn-sm" id="adm-new-emp">+ Nuevo empleado</button>`)}
+      ${panelHeader('Gestión de empleados', 'Control completo de trabajadores.', `<button class="btn btn-primary btn-sm" id="adm-new-emp">+ Nuevo empleado</button>`)}
       <div class="card">
         <div class="card-header">
           <div><div class="card-title">Trabajadores</div><div class="card-sub">${list.length} registro(s)</div></div>
@@ -1768,9 +1768,9 @@ function renderAdminEmployees() {
           <tbody>
             ${list.length ? list.map(emp => `
               <tr>
-                <td><strong>${escapeHTML(emp.name)}</strong><div style="font-size:12px;color:#7A7974;">${escapeHTML(emp.dni||'')} Â· ${escapeHTML(emp.email||'')}</div></td>
+                <td><strong>${escapeHTML(emp.name)}</strong><div style="font-size:12px;color:#7A7974;">${escapeHTML(emp.dni||'')} · ${escapeHTML(emp.email||'')}</div></td>
                 <td>${escapeHTML(emp.username)}</td>
-                <td>${escapeHTML(emp.rank||'â€”')}</td>
+                <td>${escapeHTML(emp.rank||'—')}</td>
                 <td>${roleBadge(emp.role)}</td>
                 <td>${statusBadge(emp.status)}</td>
                 <td><div class="action-row">
@@ -1786,9 +1786,9 @@ function renderAdminEmployees() {
   $$('#content [data-edit-emp]').forEach(b => b.addEventListener('click', () => openEmployeeModal(b.dataset.editEmp)));
   $$('#content [data-del-emp]').forEach(b => b.addEventListener('click', () => {
     const emp = DB.users.find(x=>x.id===b.dataset.delEmp); if (!emp) return;
-    if (!confirm(`Â¿Eliminar la ficha de ${emp.name}? Esta acciÃ³n no se puede deshacer.`)) return;
+    if (!confirm(`¿Eliminar la ficha de ${emp.name}? Esta acción no se puede deshacer.`)) return;
     DB.users = DB.users.filter(x=>x.id!==emp.id);
-    logAudit('Empleado eliminado', `Se eliminÃ³ la ficha de ${emp.name}.`);
+    logAudit('Empleado eliminado', `Se eliminó la ficha de ${emp.name}.`);
     saveDB(); toast('Empleado eliminado.', 'success'); renderAdminEmployees();
   }));
   const s = $('#adm-emp-q'); s.addEventListener('input', debounce(()=>renderAdminEmployees(), 250));
@@ -1805,8 +1805,8 @@ function renderAdminRoles() {
   const ranks = DB.settings.ranks;
   const perms = [
     { name: 'Empleado', desc: 'Acceso al portal personal: dashboard, perfil, actividades, historial, ausencias, rango, infracciones, bonificaciones, comunicados y notificaciones.', color: 'gray' },
-    { name: 'Recursos Humanos', desc: 'Acceso a gestiÃ³n de empleados, contrataciones, rangos, infracciones, observaciones, ausencias, bonificaciones, actividad global y publicaciÃ³n de comunicados.', color: 'blue' },
-    { name: 'Administrador', desc: 'Control total: dashboard general, empleados, rangos y permisos, RRHH, contabilidad, analÃ­ticas web, flota, comunicados, auditorÃ­a y configuraciÃ³n.', color: 'dark' }
+    { name: 'Recursos Humanos', desc: 'Acceso a gestión de empleados, contrataciones, rangos, infracciones, observaciones, ausencias, bonificaciones, actividad global y publicación de comunicados.', color: 'blue' },
+    { name: 'Administrador', desc: 'Control total: dashboard general, empleados, rangos y permisos, RRHH, contabilidad, analíticas web, flota, comunicados, auditoría y configuración.', color: 'dark' }
   ];
   $('#content').innerHTML = `
     <div class="panel active">
@@ -1817,7 +1817,7 @@ function renderAdminRoles() {
           <div class="card-body">
             <div class="inline-form" style="margin-bottom:18px;">
               <div class="field"><label>Nuevo rango</label><input id="new-rank-name" placeholder="Ej: Supervisor"></div>
-              <button class="btn btn-primary btn-sm" id="add-rank-btn">AÃ±adir</button>
+              <button class="btn btn-primary btn-sm" id="add-rank-btn">Añadir</button>
             </div>
             <div class="item-list" style="border:1px solid #EBEAE5;">
               ${ranks.map((r, idx) => `
@@ -1845,14 +1845,14 @@ function renderAdminRoles() {
     const v = $('#new-rank-name').value.trim();
     if (!v) return;
     if (!DB.settings.ranks.includes(v)) DB.settings.ranks.push(v);
-    logAudit('Rango creado', `Se aÃ±adiÃ³ el rango "${v}".`);
-    saveDB(); renderAdminRoles(); toast('Rango aÃ±adido.', 'success');
+    logAudit('Rango creado', `Se añadió el rango "${v}".`);
+    saveDB(); renderAdminRoles(); toast('Rango añadido.', 'success');
   });
   $$('#content [data-del-rank]').forEach(b => b.addEventListener('click', () => {
     const i = Number(b.dataset.delRank);
     const name = DB.settings.ranks[i];
     DB.settings.ranks.splice(i,1);
-    logAudit('Rango eliminado', `Se quitÃ³ el rango "${name}".`);
+    logAudit('Rango eliminado', `Se quitó el rango "${name}".`);
     saveDB(); renderAdminRoles();
   }));
 }
@@ -1862,25 +1862,25 @@ function renderAdminRoles() {
 // --------------------------------------------------
 function renderAdminHR() {
   const u = currentUser(); if (!isAdmin(u)) return goTo('dashboard');
-  setTopbar('Recursos Humanos', 'SupervisiÃ³n de toda la gestiÃ³n laboral');
+  setTopbar('Recursos Humanos', 'Supervisión de toda la gestión laboral');
   const pending = DB.absences.filter(a=>a.status==='pendiente').length;
   const lastInfs = [...DB.infractions].sort((a,b)=> (b.date||'').localeCompare(a.date||'')).slice(0,5);
   const lastObs = [...DB.observations].sort((a,b)=> (b.date||'').localeCompare(a.date||'')).slice(0,5);
   $('#content').innerHTML = `
     <div class="panel active">
-      ${panelHeader('SupervisiÃ³n de RRHH', 'VisiÃ³n global de la gestiÃ³n laboral.')}
+      ${panelHeader('Supervisión de RRHH', 'Visión global de la gestión laboral.')}
       <div class="stats-grid">
         ${statCard('Empleados', DB.users.length, 'Total en plantilla', {icon:'users'})}
         ${statCard('Ausencias pendientes', pending, 'Por resolver', {icon:'calendar', accent: pending>0})}
         ${statCard('Infracciones', DB.infractions.length, 'Registradas', {icon:'alert'})}
-        ${statCard('Bonos concedidos', DB.bonuses.length, 'Total histÃ³rico', {icon:'star'})}
+        ${statCard('Bonos concedidos', DB.bonuses.length, 'Total histórico', {icon:'star'})}
       </div>
       <div class="grid-2 equal">
         <div class="card">
-          <div class="card-header"><div><div class="card-title">Ãšltimas infracciones</div><div class="card-sub">Registro reciente</div></div><button class="btn btn-outline btn-sm" data-goto="hr-infractions">Gestionar</button></div>
+          <div class="card-header"><div><div class="card-title">Últimas infracciones</div><div class="card-sub">Registro reciente</div></div><button class="btn btn-outline btn-sm" data-goto="hr-infractions">Gestionar</button></div>
           <div class="item-list">
             ${lastInfs.length ? lastInfs.map(i => `
-              <div class="list-item"><div><div class="list-item-title">${escapeHTML(userName(i.userId))} Â· ${escapeHTML(i.type)}</div><div class="list-item-meta">${escapeHTML(fmtDate(i.date))} Â· ${escapeHTML(i.severity)}</div></div>${statusBadge(i.severity)}</div>
+              <div class="list-item"><div><div class="list-item-title">${escapeHTML(userName(i.userId))} · ${escapeHTML(i.type)}</div><div class="list-item-meta">${escapeHTML(fmtDate(i.date))} · ${escapeHTML(i.severity)}</div></div>${statusBadge(i.severity)}</div>
             `).join('') : `<div class="list-empty">Sin infracciones.</div>`}
           </div>
         </div>
@@ -1888,12 +1888,12 @@ function renderAdminHR() {
           <div class="card-header"><div><div class="card-title">Observaciones recientes</div><div class="card-sub">Notas internas</div></div><button class="btn btn-outline btn-sm" data-goto="hr-observations">Ver</button></div>
           <div class="item-list">
             ${lastObs.length ? lastObs.map(o => `
-              <div class="list-item"><div><div class="list-item-title">${escapeHTML(userName(o.userId))}</div><div class="list-item-meta">${escapeHTML(fmtDate(o.date))} Â· ${escapeHTML(o.by||'')}</div><div class="list-item-body">${escapeHTML(o.text).slice(0,100)}${o.text.length>100?'â€¦':''}</div></div></div>
+              <div class="list-item"><div><div class="list-item-title">${escapeHTML(userName(o.userId))}</div><div class="list-item-meta">${escapeHTML(fmtDate(o.date))} · ${escapeHTML(o.by||'')}</div><div class="list-item-body">${escapeHTML(o.text).slice(0,100)}${o.text.length>100?'…':''}</div></div></div>
             `).join('') : `<div class="list-empty">Sin observaciones.</div>`}
           </div>
         </div>
       </div>
-      <div class="section-note">Desde aquÃ­ puedes supervisar RRHH. Para gestionar en detalle, usa los apartados de Recursos Humanos del menÃº (visibles para cuentas RRHH) o accede con una cuenta RRHH.</div>
+      <div class="section-note">Desde aquí puedes supervisar RRHH. Para gestionar en detalle, usa los apartados de Recursos Humanos del menú (visibles para cuentas RRHH) o accede con una cuenta RRHH.</div>
     </div>`;
   bindGoto();
 }
@@ -1903,33 +1903,33 @@ function renderAdminHR() {
 // --------------------------------------------------
 function renderAdminFleet() {
   const u = currentUser(); if (!isAdmin(u)) return goTo('dashboard');
-  setTopbar('GestiÃ³n de flota', 'Administrar vehÃ­culos empresariales');
+  setTopbar('Gestión de flota', 'Administrar vehículos empresariales');
   const list = DB.fleet;
   $('#content').innerHTML = `
     <div class="panel active">
-      ${panelHeader('Flota de vehÃ­culos', 'Administra los vehÃ­culos de la empresa.', `<button class="btn btn-primary btn-sm" id="fleet-new">+ Nuevo vehÃ­culo</button>`)}
+      ${panelHeader('Flota de vehículos', 'Administra los vehículos de la empresa.', `<button class="btn btn-primary btn-sm" id="fleet-new">+ Nuevo vehículo</button>`)}
       <div class="stats-grid three">
-        ${statCard('VehÃ­culos', list.length, 'En la flota', {icon:'car'})}
+        ${statCard('Vehículos', list.length, 'En la flota', {icon:'car'})}
         ${statCard('Operativos', list.filter(v=>v.status==='operativo').length, 'Listos para servicio', {icon:'car'})}
-        ${statCard('En taller / baja', list.filter(v=>v.status!=='operativo').length, 'Requieren atenciÃ³n', {icon:'alert'})}
+        ${statCard('En taller / baja', list.filter(v=>v.status!=='operativo').length, 'Requieren atención', {icon:'alert'})}
       </div>
       <div class="card">
-        <div class="card-header"><div><div class="card-title">VehÃ­culos</div><div class="card-sub">Listado de flota</div></div></div>
+        <div class="card-header"><div><div class="card-title">Vehículos</div><div class="card-sub">Listado de flota</div></div></div>
         <div class="card-body no-pad"><div class="table-wrap"><table class="data-table">
-          <thead><tr><th>MatrÃ­cula</th><th>Modelo</th><th>Estado</th><th>Asignado a</th><th>Notas</th><th>Acciones</th></tr></thead>
+          <thead><tr><th>Matrícula</th><th>Modelo</th><th>Estado</th><th>Asignado a</th><th>Notas</th><th>Acciones</th></tr></thead>
           <tbody>
             ${list.length ? list.map(v => `
               <tr>
                 <td><strong>${escapeHTML(v.plate)}</strong></td>
-                <td>${escapeHTML(v.model||'â€”')}</td>
+                <td>${escapeHTML(v.model||'—')}</td>
                 <td>${statusBadge(v.status)}</td>
                 <td>${escapeHTML(v.assignedTo ? userName(v.assignedTo) : 'Sin asignar')}</td>
-                <td>${escapeHTML(v.notes||'â€”')}</td>
+                <td>${escapeHTML(v.notes||'—')}</td>
                 <td><div class="action-row">
                   <button class="btn btn-outline btn-sm" data-edit-veh="${v.id}">Editar</button>
                   <button class="btn btn-danger btn-sm" data-del-veh="${v.id}">Eliminar</button>
                 </div></td>
-              </tr>`).join('') : emptyRow(6,'No hay vehÃ­culos registrados.')}
+              </tr>`).join('') : emptyRow(6,'No hay vehículos registrados.')}
           </tbody>
         </table></div></div>
       </div>
@@ -1937,20 +1937,20 @@ function renderAdminFleet() {
   $('#fleet-new').addEventListener('click', () => openVehicleModal());
   $$('#content [data-edit-veh]').forEach(b => b.addEventListener('click', ()=> openVehicleModal(b.dataset.editVeh)));
   $$('#content [data-del-veh]').forEach(b => b.addEventListener('click', ()=>{
-    if(!confirm('Â¿Eliminar este vehÃ­culo?')) return;
+    if(!confirm('¿Eliminar este vehículo?')) return;
     DB.fleet = DB.fleet.filter(x=>x.id!==b.dataset.delVeh);
-    logAudit('VehÃ­culo eliminado', 'Se eliminÃ³ un vehÃ­culo de la flota.'); saveDB(); renderAdminFleet(); toast('VehÃ­culo eliminado.', 'success');
+    logAudit('Vehículo eliminado', 'Se eliminó un vehículo de la flota.'); saveDB(); renderAdminFleet(); toast('Vehículo eliminado.', 'success');
   }));
 }
 function openVehicleModal(id) {
   const v = id ? DB.fleet.find(x=>x.id===id) : null;
   const opts = `<option value="">Sin asignar</option>` + DB.users.map(x=>`<option value="${x.id}" ${v?.assignedTo===x.id?'selected':''}>${escapeHTML(x.name)}</option>`).join('');
   openModal({
-    title: v ? 'Editar vehÃ­culo' : 'Nuevo vehÃ­culo',
-    sub: 'Ficha del vehÃ­culo.',
+    title: v ? 'Editar vehículo' : 'Nuevo vehículo',
+    sub: 'Ficha del vehículo.',
     body: `
       <div class="form-grid">
-        <div class="field"><label>MatrÃ­cula / ID</label><input id="veh-plate" value="${escapeHTML(v?.plate||'')}"></div>
+        <div class="field"><label>Matrícula / ID</label><input id="veh-plate" value="${escapeHTML(v?.plate||'')}"></div>
         <div class="field"><label>Modelo</label><input id="veh-model" value="${escapeHTML(v?.model||'')}"></div>
         <div class="field"><label>Estado</label>
           <select id="veh-status">
@@ -1971,10 +1971,10 @@ function openVehicleModal(id) {
     const status = $('#veh-status').value;
     const assignedTo = $('#veh-assigned').value;
     const notes = $('#veh-notes').value.trim();
-    if (!plate) { toast('La matrÃ­cula/ID es obligatoria.', 'error'); return; }
-    if (v) { Object.assign(v, {plate, model, status, assignedTo, notes}); logAudit('VehÃ­culo actualizado', `VehÃ­culo ${plate} actualizado.`); }
-    else { DB.fleet.unshift({id:uid('veh'), plate, model, status, assignedTo, notes}); logAudit('VehÃ­culo aÃ±adido', `VehÃ­culo ${plate} aÃ±adido a la flota.`); }
-    saveDB(); closeModal(); toast('VehÃ­culo guardado.', 'success'); renderAdminFleet();
+    if (!plate) { toast('La matrícula/ID es obligatoria.', 'error'); return; }
+    if (v) { Object.assign(v, {plate, model, status, assignedTo, notes}); logAudit('Vehículo actualizado', `Vehículo ${plate} actualizado.`); }
+    else { DB.fleet.unshift({id:uid('veh'), plate, model, status, assignedTo, notes}); logAudit('Vehículo añadido', `Vehículo ${plate} añadido a la flota.`); }
+    saveDB(); closeModal(); toast('Vehículo guardado.', 'success'); renderAdminFleet();
   };
 }
 
@@ -1983,20 +1983,20 @@ function openVehicleModal(id) {
 // --------------------------------------------------
 function renderAdminAnnouncements() {
   const u = currentUser(); if (!isAdmin(u)) return goTo('dashboard');
-  renderAnnouncementsAdmin('GestiÃ³n de comunicados', 'Supervisa y publica comunicados de la empresa.', true);
+  renderAnnouncementsAdmin('Gestión de comunicados', 'Supervisa y publica comunicados de la empresa.', true);
 }
 
 function renderAdminAudit() {
   const u = currentUser(); if (!isAdmin(u)) return goTo('dashboard');
-  setTopbar('AuditorÃ­a', 'Consulta las acciones realizadas en la plataforma');
+  setTopbar('Auditoría', 'Consulta las acciones realizadas en la plataforma');
   const list = [...DB.audit].slice(0, 200);
   $('#content').innerHTML = `
     <div class="panel active">
-      ${panelHeader('Registro de auditorÃ­a', 'Historial de acciones realizadas en el sistema.')}
+      ${panelHeader('Registro de auditoría', 'Historial de acciones realizadas en el sistema.')}
       <div class="card">
-        <div class="card-header"><div><div class="card-title">Acciones</div><div class="card-sub">Ãšltimas ${list.length} acciones</div></div></div>
+        <div class="card-header"><div><div class="card-title">Acciones</div><div class="card-sub">Últimas ${list.length} acciones</div></div></div>
         <div class="card-body no-pad"><div class="table-wrap"><table class="data-table">
-          <thead><tr><th>Fecha</th><th>Usuario</th><th>AcciÃ³n</th><th>Detalle</th></tr></thead>
+          <thead><tr><th>Fecha</th><th>Usuario</th><th>Acción</th><th>Detalle</th></tr></thead>
           <tbody>
             ${list.length ? list.map(a => `
               <tr>
@@ -2013,14 +2013,14 @@ function renderAdminAudit() {
 
 function renderAdminSettings() {
   const u = currentUser(); if (!isAdmin(u)) return goTo('dashboard');
-  setTopbar('ConfiguraciÃ³n', 'Gestiona la plataforma');
+  setTopbar('Configuración', 'Gestiona la plataforma');
   const s = DB.settings;
   $('#content').innerHTML = `
     <div class="panel active">
-      ${panelHeader('ConfiguraciÃ³n', 'Ajustes generales de la plataforma.')}
+      ${panelHeader('Configuración', 'Ajustes generales de la plataforma.')}
       <div class="grid-2 equal">
         <div class="card">
-          <div class="card-header"><div><div class="card-title">Datos de la empresa</div><div class="card-sub">InformaciÃ³n general</div></div></div>
+          <div class="card-header"><div><div class="card-title">Datos de la empresa</div><div class="card-sub">Información general</div></div></div>
           <div class="card-body">
             <div class="field"><label>Nombre de la empresa</label><input id="set-name" value="${escapeHTML(s.companyName||'')}"></div>
             <div class="field"><label>CEO</label><input id="set-ceo" value="${escapeHTML(s.ceo||'')}"></div>
@@ -2031,13 +2031,13 @@ function renderAdminSettings() {
         <div class="card">
           <div class="card-header"><div><div class="card-title">Herramientas</div><div class="card-sub">Mantenimiento de datos locales</div></div></div>
           <div class="card-body">
-            <p style="font-size:14px; color:#5E5D58; line-height:1.8; margin-bottom:16px;">Esta demo guarda los datos en <strong>localStorage</strong> del navegador. Puedes exportar una copia de seguridad o reiniciar los datos de demostraciÃ³n.</p>
+            <p style="font-size:14px; color:#5E5D58; line-height:1.8; margin-bottom:16px;">Esta demo guarda los datos en <strong>localStorage</strong> del navegador. Puedes exportar una copia de seguridad o reiniciar los datos de demostración.</p>
             <div class="action-row">
               <button class="btn btn-outline btn-sm" id="set-export">Exportar datos (JSON)</button>
               <button class="btn btn-danger btn-sm" id="set-reset">Reiniciar demo</button>
             </div>
             <div class="divider"></div>
-            <div class="section-note">Reiniciar la demo borrarÃ¡ usuarios, actividades, contabilidad y analÃ­ticas locales de este navegador y restaurarÃ¡ los datos de ejemplo.</div>
+            <div class="section-note">Reiniciar la demo borrará usuarios, actividades, contabilidad y analíticas locales de este navegador y restaurará los datos de ejemplo.</div>
           </div>
         </div>
       </div>
@@ -2046,7 +2046,7 @@ function renderAdminSettings() {
     DB.settings.companyName = $('#set-name').value.trim() || DB.settings.companyName;
     DB.settings.ceo = $('#set-ceo').value.trim() || DB.settings.ceo;
     DB.settings.discord = $('#set-discord').value.trim() || DB.settings.discord;
-    logAudit('ConfiguraciÃ³n actualizada', 'Se actualizaron los ajustes de la empresa.');
+    logAudit('Configuración actualizada', 'Se actualizaron los ajustes de la empresa.');
     saveDB(); toast('Ajustes guardados.', 'success');
   });
   $('#set-export').addEventListener('click', () => {
@@ -2058,7 +2058,7 @@ function renderAdminSettings() {
     URL.revokeObjectURL(a.href);
   });
   $('#set-reset').addEventListener('click', () => {
-    if (!confirm('Â¿Reiniciar la demo? Se perderÃ¡n los datos locales.')) return;
+    if (!confirm('¿Reiniciar la demo? Se perderán los datos locales.')) return;
     localStorage.removeItem(STORE_KEY);
     localStorage.removeItem(SESSION_KEY);
     location.reload();
@@ -2071,7 +2071,7 @@ function renderAdminSettings() {
 // --------------------------------------------------
 function renderAdminAccounting() {
   const u = currentUser(); if (!isAdmin(u)) return goTo('dashboard');
-  setTopbar('Contabilidad', 'GestiÃ³n financiera de la empresa');
+  setTopbar('Contabilidad', 'Gestión financiera de la empresa');
 
   const now = new Date();
   const month = thisMonth();
@@ -2114,12 +2114,12 @@ function renderAdminAccounting() {
         ${statCard('Ingresos del mes', fmtMoney(incomeMonth), 'Datos reales de contabilidad', {icon:'money', money:true})}
         ${statCard('Gastos del mes', fmtMoney(expenseMonth), 'Datos reales de contabilidad', {icon:'money', money:true})}
         ${statCard('Beneficio neto', fmtMoney(net), 'Ingresos menos gastos', {icon:'chart', money:true, accent: net>=0})}
-        ${statCard('Ãšltimos 15 dÃ­as', fmtMoney(last15Net), 'Balance del periodo', {icon:'history', money:true, accent: last15Net>=0})}
+        ${statCard('Últimos 15 días', fmtMoney(last15Net), 'Balance del periodo', {icon:'history', money:true, accent: last15Net>=0})}
       </div>
 
       <div class="grid-2">
         <div class="card">
-          <div class="card-header"><div><div class="card-title">Ingresos frente a gastos</div><div class="card-sub">Ãšltimos 6 meses</div></div>
+          <div class="card-header"><div><div class="card-title">Ingresos frente a gastos</div><div class="card-sub">Últimos 6 meses</div></div>
             <div class="chart-legend"><span><span class="legend-dot" style="background:#5FA882"></span>Ingresos</span><span><span class="legend-dot" style="background:#D07A6E"></span>Gastos</span></div>
           </div>
           <div class="card-body">
@@ -2127,7 +2127,7 @@ function renderAdminAccounting() {
           </div>
         </div>
         <div class="card">
-          <div class="card-header"><div><div class="card-title">DistribuciÃ³n de gastos</div><div class="card-sub">${expSource.length ? 'Mes actual' : 'Acumulado (sin gastos este mes)'}</div></div></div>
+          <div class="card-header"><div><div class="card-title">Distribución de gastos</div><div class="card-sub">${expSource.length ? 'Mes actual' : 'Acumulado (sin gastos este mes)'}</div></div></div>
           <div class="card-body">
             ${renderDonut(catEntries)}
           </div>
@@ -2136,29 +2136,29 @@ function renderAdminAccounting() {
 
       <div class="grid-2 equal">
         <div class="card">
-          <div class="card-header"><div><div class="card-title">Registrar movimiento</div><div class="card-sub">AÃ±ade un ingreso o gasto</div></div></div>
+          <div class="card-header"><div><div class="card-title">Registrar movimiento</div><div class="card-sub">Añade un ingreso o gasto</div></div></div>
           <div class="card-body">
             <div class="form-grid">
               <div class="field"><label>Tipo</label>
                 <select id="acc-type"><option value="income">Ingreso</option><option value="expense">Gasto</option></select>
               </div>
-              <div class="field"><label>CategorÃ­a</label><select id="acc-cat"></select></div>
+              <div class="field"><label>Categoría</label><select id="acc-cat"></select></div>
               <div class="field"><label>Importe (â‚¬)</label><input id="acc-amount" type="number" min="0" step="0.01" placeholder="0.00"></div>
               <div class="field"><label>Fecha</label><input id="acc-date" type="date" value="${todayISO()}"></div>
-              <div class="field full"><label>DescripciÃ³n</label><input id="acc-desc" placeholder="DescripciÃ³n del movimiento"></div>
+              <div class="field full"><label>Descripción</label><input id="acc-desc" placeholder="Descripción del movimiento"></div>
             </div>
             <div class="form-actions"><button class="btn btn-primary btn-sm" id="acc-save">Guardar movimiento</button></div>
           </div>
         </div>
         <div class="card">
-          <div class="card-header"><div><div class="card-title">CategorÃ­as personalizables</div><div class="card-sub">Gestiona categorÃ­as de ingresos y gastos</div></div></div>
+          <div class="card-header"><div><div class="card-title">Categorías personalizables</div><div class="card-sub">Gestiona categorías de ingresos y gastos</div></div></div>
           <div class="card-body">
             <div class="field"><label>Tipo</label>
               <select id="cat-type"><option value="income">Ingresos</option><option value="expense">Gastos</option></select>
             </div>
             <div class="inline-form" style="margin-bottom:16px;">
-              <div class="field"><label>Nueva categorÃ­a</label><input id="cat-name" placeholder="Nombre de categorÃ­a"></div>
-              <button class="btn btn-outline btn-sm" id="cat-add">AÃ±adir</button>
+              <div class="field"><label>Nueva categoría</label><input id="cat-name" placeholder="Nombre de categoría"></div>
+              <button class="btn btn-outline btn-sm" id="cat-add">Añadir</button>
             </div>
             <div id="cat-list" class="item-list" style="border:1px solid #EBEAE5; max-height:220px; overflow:auto;"></div>
           </div>
@@ -2166,18 +2166,18 @@ function renderAdminAccounting() {
       </div>
 
       <div class="card">
-        <div class="card-header"><div><div class="card-title">Historial de movimientos</div><div class="card-sub">Ãšltimos registros contables</div></div></div>
+        <div class="card-header"><div><div class="card-title">Historial de movimientos</div><div class="card-sub">Últimos registros contables</div></div></div>
         <div class="card-body no-pad"><div class="table-wrap"><table class="data-table">
-          <thead><tr><th>Fecha</th><th>Tipo</th><th>CategorÃ­a</th><th>DescripciÃ³n</th><th>Importe</th><th>Por</th><th></th></tr></thead>
+          <thead><tr><th>Fecha</th><th>Tipo</th><th>Categoría</th><th>Descripción</th><th>Importe</th><th>Por</th><th></th></tr></thead>
           <tbody>
             ${movements.length ? movements.map(m => `
               <tr>
                 <td>${escapeHTML(fmtDate(m.date))}</td>
                 <td>${m.type==='income' ? '<span class="badge badge-green">Ingreso</span>' : '<span class="badge badge-red">Gasto</span>'}</td>
-                <td>${escapeHTML(m.category||'â€”')}</td>
-                <td>${escapeHTML(m.description||'â€”')}</td>
+                <td>${escapeHTML(m.category||'—')}</td>
+                <td>${escapeHTML(m.description||'—')}</td>
                 <td><strong class="${m.type==='income'?'kpi-good':'kpi-bad'}">${m.type==='income'?'+':'-'} ${fmtMoney(m.amount)}</strong></td>
-                <td>${escapeHTML(m.createdBy||'â€”')}</td>
+                <td>${escapeHTML(m.createdBy||'—')}</td>
                 <td><button class="btn btn-outline btn-sm btn-icon" data-del-acc="${m.id}" title="Eliminar">âœ•</button></td>
               </tr>`).join('') : emptyRow(7,'No hay movimientos contables registrados.')}
           </tbody>
@@ -2195,7 +2195,7 @@ function renderAdminAccounting() {
     const cats = DB.categories[type] || [];
     $('#cat-list').innerHTML = cats.length ? cats.map((c,i) => `
       <div class="list-item"><span style="font-size:14px;">${escapeHTML(c)}</span><button class="btn btn-outline btn-sm" data-del-cat="${i}" data-cat-type="${type}">Quitar</button></div>
-    `).join('') : `<div class="list-empty">Sin categorÃ­as.</div>`;
+    `).join('') : `<div class="list-empty">Sin categorías.</div>`;
     $$('#cat-list [data-del-cat]').forEach(b => b.addEventListener('click', () => {
       const t = b.dataset.catType; const idx = Number(b.dataset.delCat);
       DB.categories[t].splice(idx,1); saveDB(); renderCatList(); syncCats();
@@ -2212,7 +2212,7 @@ function renderAdminAccounting() {
     DB.categories[type] = DB.categories[type] || [];
     if (!DB.categories[type].includes(name)) DB.categories[type].push(name);
     $('#cat-name').value = '';
-    saveDB(); renderCatList(); syncCats(); toast('CategorÃ­a aÃ±adida.', 'success');
+    saveDB(); renderCatList(); syncCats(); toast('Categoría añadida.', 'success');
   });
 
   $('#acc-save').addEventListener('click', () => {
@@ -2221,14 +2221,14 @@ function renderAdminAccounting() {
     const amount = parseFloat($('#acc-amount').value||'0');
     const date = $('#acc-date').value || todayISO();
     const description = $('#acc-desc').value.trim();
-    if (!(amount > 0)) { toast('Indica un importe vÃ¡lido.', 'error'); return; }
+    if (!(amount > 0)) { toast('Indica un importe válido.', 'error'); return; }
     DB.accounting.unshift({ id: uid('acc'), type, category, amount, date, description, createdBy: u.name });
     logAudit('Movimiento contable', `${type==='income'?'Ingreso':'Gasto'} de ${fmtMoney(amount)} (${category}).`);
     saveDB(); toast('Movimiento registrado.', 'success'); renderAdminAccounting();
   });
 
   $$('#content [data-del-acc]').forEach(b => b.addEventListener('click', () => {
-    if (!confirm('Â¿Eliminar este movimiento?')) return;
+    if (!confirm('¿Eliminar este movimiento?')) return;
     DB.accounting = DB.accounting.filter(x=>x.id!==b.dataset.delAcc);
     saveDB(); toast('Movimiento eliminado.', 'success'); renderAdminAccounting();
   }));
@@ -2296,7 +2296,7 @@ function renderDonut(entries) {
 }
 
 function exportAccounting() {
-  const rows = [['Fecha','Tipo','CategorÃ­a','DescripciÃ³n','Importe','Registrado por']];
+  const rows = [['Fecha','Tipo','Categoría','Descripción','Importe','Registrado por']];
   [...DB.accounting].sort((a,b)=> (a.date||'').localeCompare(b.date||'')).forEach(m => {
     rows.push([m.date, m.type, m.category||'', m.description||'', String(m.amount).replace('.',','), m.createdBy||'']);
   });
@@ -2332,7 +2332,7 @@ function trackPage(pageName) {
     data.visits.push({
       t: now, day, page: pageName, path: location.pathname || '/portal.html',
       vid, unique,
-      device: /Mobi|Android/i.test(navigator.userAgent) ? 'MÃ³vil' : 'Escritorio',
+      device: /Mobi|Android/i.test(navigator.userAgent) ? 'Móvil' : 'Escritorio',
       browser: detectBrowser(),
       ref: document.referrer || 'Directo'
     });
@@ -2354,7 +2354,7 @@ function detectBrowser() {
 
 function renderAdminAnalytics() {
   const u = currentUser(); if (!isAdmin(u)) return goTo('dashboard');
-  setTopbar('AnalÃ­ticas web', 'EstadÃ­sticas de visitas de la pÃ¡gina');
+  setTopbar('Analíticas web', 'Estadísticas de visitas de la página');
   const data = getAnalytics();
   const visits = data.visits || [];
   const now = new Date();
@@ -2371,7 +2371,7 @@ function renderAdminAnalytics() {
   // avg duration
   const durs = visits.map(v=>Number(v.dur||0)).filter(n=>n>0);
   const avgDur = durs.length ? Math.round(durs.reduce((a,b)=>a+b,0)/durs.length) : 0;
-  const avgDurFmt = avgDur ? (Math.floor(avgDur/60) + 'm ' + (avgDur%60) + 's') : 'â€”';
+  const avgDurFmt = avgDur ? (Math.floor(avgDur/60) + 'm ' + (avgDur%60) + 's') : '—';
 
   // top pages
   const pageCounts = {};
@@ -2397,23 +2397,23 @@ function renderAdminAnalytics() {
 
   $('#content').innerHTML = `
     <div class="panel active">
-      ${panelHeader('AnalÃ­ticas web', 'Sistema propio de analÃ­ticas (sin Google Analytics).', `<button class="btn btn-outline btn-sm" id="an-refresh">Actualizar</button>`)}
+      ${panelHeader('Analíticas web', 'Sistema propio de analíticas (sin Google Analytics).', `<button class="btn btn-outline btn-sm" id="an-refresh">Actualizar</button>`)}
       <div class="stats-grid">
-        ${statCard('Visitas totales', total, 'PÃ¡ginas vistas registradas', {icon:'globe'})}
-        ${statCard('Visitantes Ãºnicos', unique, 'Aproximado por navegador', {icon:'users'})}
+        ${statCard('Visitas totales', total, 'Páginas vistas registradas', {icon:'globe'})}
+        ${statCard('Visitantes únicos', unique, 'Aproximado por navegador', {icon:'users'})}
         ${statCard('Tiempo medio', avgDurFmt, 'Permanencia estimada', {icon:'history'})}
         ${statCard('Hoy / 7d / 30d', `${todayCount} / ${weekCount} / ${monthCount}`, 'Visitas por periodo', {icon:'chart'})}
       </div>
 
       <div class="grid-2">
         <div class="card">
-          <div class="card-header"><div><div class="card-title">EvoluciÃ³n de visitas</div><div class="card-sub">Ãšltimos 14 dÃ­as</div></div></div>
+          <div class="card-header"><div><div class="card-title">Evolución de visitas</div><div class="card-sub">Últimos 14 días</div></div></div>
           <div class="card-body">
             ${renderDailyVisitsChart(daily)}
           </div>
         </div>
         <div class="card">
-          <div class="card-header"><div><div class="card-title">PÃ¡ginas mÃ¡s visitadas</div><div class="card-sub">PÃ¡ginas con mÃ¡s trÃ¡fico</div></div></div>
+          <div class="card-header"><div><div class="card-title">Páginas más visitadas</div><div class="card-sub">Páginas con más tráfico</div></div></div>
           <div class="card-body">
             ${topPages.length ? `<div class="bar-chart">
               ${topPages.map(([name, count]) => `
@@ -2422,14 +2422,14 @@ function renderAdminAnalytics() {
                   <div class="bar-track"><div class="bar-fill" style="width:${Math.max(4,(count/maxPage)*100)}%"></div></div>
                   <div class="bar-value">${count}</div>
                 </div>`).join('')}
-            </div>` : `<div class="list-empty">AÃºn no hay datos de visitas.</div>`}
+            </div>` : `<div class="list-empty">Aún no hay datos de visitas.</div>`}
           </div>
         </div>
       </div>
 
       <div class="grid-2 equal">
         <div class="card">
-          <div class="card-header"><div><div class="card-title">Dispositivos</div><div class="card-sub">DistribuciÃ³n por tipo de dispositivo</div></div></div>
+          <div class="card-header"><div><div class="card-title">Dispositivos</div><div class="card-sub">Distribución por tipo de dispositivo</div></div></div>
           <div class="card-body">
             ${devEntries.length ? renderDonut(devEntries) : `<div class="list-empty">Sin datos.</div>`}
           </div>
@@ -2449,10 +2449,10 @@ function renderAdminAnalytics() {
         </div>
       </div>
 
-      <div class="section-note">Las analÃ­ticas se registran de forma propia en este navegador (localStorage) cuando se visita la web o el portal. Es un sistema demostrativo sin servicios externos ni Google Analytics.</div>
+      <div class="section-note">Las analíticas se registran de forma propia en este navegador (localStorage) cuando se visita la web o el portal. Es un sistema demostrativo sin servicios externos ni Google Analytics.</div>
     </div>`;
 
-  $('#an-refresh').addEventListener('click', () => { renderAdminAnalytics(); toast('AnalÃ­ticas actualizadas.', 'success'); });
+  $('#an-refresh').addEventListener('click', () => { renderAdminAnalytics(); toast('Analíticas actualizadas.', 'success'); });
 }
 
 function renderDailyVisitsChart(daily) {
@@ -2470,7 +2470,7 @@ function renderDailyVisitsChart(daily) {
   const yTicks = [0, Math.round(max/2), max];
   return `
     <div class="chart-wrap">
-      <svg viewBox="0 0 ${w} ${h}" class="chart-svg" aria-label="GrÃ¡fico de visitas diarias">
+      <svg viewBox="0 0 ${w} ${h}" class="chart-svg" aria-label="Gráfico de visitas diarias">
         ${yTicks.map(t => {
           const y = padT + ih - (t/max)*ih;
           return `<g>
