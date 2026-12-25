@@ -2153,3 +2153,65 @@ h1, h2, h3, h4, .brand-name, .hero-title, .section-title, .ceo-name,
   .emp-grid { grid-template-columns: 1fr; }
   .emp-card-info { grid-template-columns: 1fr; }
 }
+
+/* ===========================================
+   CORPORATE MODERN PASS
+   =========================================== */
+:root {
+  --surface: #FFFFFF;
+  --surface-2: #FAFAF8;
+  --line-soft: #ECEAE5;
+  --radius-card: 14px;
+  --radius-btn: 8px;
+  --shadow-soft: 0 10px 30px rgba(20,20,18,0.05), 0 1px 2px rgba(20,20,18,0.04);
+}
+body { background: #F5F4F0; letter-spacing: -0.005em; }
+.container { width: min(1320px, calc(100% - 56px)); }
+.section { padding: 112px 0; }
+.section-title { letter-spacing: -0.02em; }
+.section-lead { color: #5A5955; font-size: 17px; }
+.eyebrow { color: #6A6862; }
+.btn { border-radius: var(--radius-btn); font-weight: 700; }
+.btn-primary { box-shadow: 0 6px 18px rgba(242,194,0,0.22); }
+.btn-primary:hover { box-shadow: 0 10px 28px rgba(242,194,0,0.30); }
+.site-header { backdrop-filter: saturate(120%) blur(14px); }
+.site-header.scrolled { background: rgba(12,12,12,0.92); }
+.hero { background: radial-gradient(ellipse 70% 60% at 75% 20%, rgba(242,194,0,0.16), transparent 60%), linear-gradient(180deg, #161614 0%, #0B0B0B 100%); }
+.hero-title-top, .hero-title-bottom { letter-spacing: -0.02em; }
+.hero-lead { color: #C9C7C0; font-size: 19px; max-width: 580px; }
+.hero-stats { border-top-color: rgba(255,255,255,0.10); }
+.stat-label { color: #9A9892; }
+.about-card { border-radius: var(--radius-card); border-color: #E7E5DF; box-shadow: none; }
+.about-card:hover { box-shadow: var(--shadow-soft); }
+.about-card-main { background: linear-gradient(180deg, #1A1918, #111110); }
+.ceo-block { border-radius: var(--radius-card); overflow: hidden; border-color: #E7E5DF; box-shadow: var(--shadow-soft); }
+.contact-card { border-radius: var(--radius-card); }
+.values-band { background: #111110; color: #F3F1EB; border-top: 1px solid rgba(242,194,0,0.25); border-bottom: 1px solid rgba(242,194,0,0.25); }
+.value-pill { color: #E8E6DF; }
+/* Portal */
+.login-panel { background: #F7F6F2; }
+.login-card h2 { letter-spacing: -0.03em; }
+.login-demo { background: #FFFFFF; border: 1px solid #EAE8E2; border-radius: 10px; padding: 16px 18px; }
+.topbar { background: rgba(252,252,250,0.88); border-bottom: 1px solid #E8E6E0; }
+.topbar-title { font-size: 28px; letter-spacing: -0.03em; }
+.content { padding: 32px 32px 48px; max-width: 1680px; }
+.panel-title { font-size: 24px; letter-spacing: -0.02em; }
+.card { border-radius: var(--radius-card); border-color: #E8E6E1; box-shadow: var(--shadow-soft); }
+.card-header { background: #FCFCFA; }
+.stat-card { border-radius: var(--radius-card); border-color: #E8E6E1; box-shadow: var(--shadow-soft); }
+.stat-card-value { letter-spacing: -0.03em; }
+.sidebar { background: #0F0F0E; }
+.nav-item { border-radius: 8px; font-size: 13px; }
+.nav-item.active { background: rgba(242,194,0,0.14); }
+.data-table th { background: #FAFAF8; }
+.data-table td, .data-table th { padding: 14px 18px; }
+.modal { border-radius: 16px; }
+.modal-header { background: #FCFCFA; }
+.field input, .field select, .field textarea { border-radius: 8px; border-color: #DDDAD3; background: #FCFCFA; }
+.field input:focus, .field select:focus, .field textarea:focus { background: #FFFFFF; }
+.badge { border-radius: 6px; }
+.toast { border-radius: 10px; }
+@media (max-width: 720px) {
+  .section { padding: 80px 0; }
+  .content { padding: 22px 16px 36px; }
+}
