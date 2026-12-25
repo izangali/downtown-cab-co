@@ -2713,3 +2713,39 @@ body { background: #F5F4F0; letter-spacing: -0.005em; }
 }
 
 .table-empty{padding:36px 20px!important;text-align:center;color:#7A7A76;font-size:13px;} .stat-card.accent{border-color:#EFE2A0;background:linear-gradient(180deg,#FFFDF2 0%,#FFFFFF 100%);} .stat-card.accent .stat-card-icon{background:#F2C200;color:#1A1606;border-color:#E0B400;} .btn-icon{display:inline-flex;align-items:center;gap:8px;}
+
+/* Portal brand typography */
+.sidebar-brand-name{
+  font-family: 'Space Grotesk', system-ui, sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  text-transform: none;
+  padding-top: 0;
+  color: #F5F3EE;
+}
+.sidebar-brand-name span{ color: var(--yellow); }
+.login-card-brand{ font-family: 'Space Grotesk', system-ui, sans-serif; letter-spacing: 0.08em; }
+.login-visual h1{
+  font-family: 'Space Grotesk', system-ui, sans-serif;
+  font-weight: 700;
+  font-size: clamp(2.8rem, 4.5vw, 4.6rem);
+  line-height: 0.95;
+  letter-spacing: -0.04em;
+  text-transform: none;
+}
+.login-card h2{
+  font-family: 'Space Grotesk', system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 42px;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  text-transform: none;
+}
+
+
+.topbar-title,.panel-title,.stat-card-value,.modal-title,.profile-name,.rank-name{font-family:'Space Grotesk',system-ui,sans-serif!important;font-weight:700;letter-spacing:-0.02em;text-transform:none;}
+.topbar-title{font-size:28px;}
+.panel-title{font-size:24px;}
+.stat-card-value{font-size:38px;letter-spacing:-0.03em;}
