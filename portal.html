@@ -47,6 +47,21 @@
           <button type="submit" class="btn btn-primary btn-full">Entrar al portal</button>
         </form>
 
+        <form id="force-password-form" novalidate style="display:none;">
+          <div class="section-note" style="margin-bottom:18px;">
+            <strong>Primer acceso:</strong> por seguridad debes crear una contraseña personal antes de entrar al portal.
+          </div>
+          <div class="field">
+            <label for="new-pass">Nueva contraseña</label>
+            <input type="password" id="new-pass" autocomplete="new-password" placeholder="Mínimo 8 caracteres" required>
+          </div>
+          <div class="field">
+            <label for="new-pass2">Confirmar contraseña</label>
+            <input type="password" id="new-pass2" autocomplete="new-password" placeholder="Repite la contraseña" required>
+          </div>
+          <button type="submit" class="btn btn-primary btn-full">Guardar y entrar</button>
+        </form>
+
         <div class="login-demo">
           <strong>Acceso corporativo:</strong><br>
           Usuario: tu nombre.apellido (ej. <code>frank.tower</code>)<br>

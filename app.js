@@ -180,6 +180,29 @@
       audit: [
         { id: uid('aud'), date: now, user: 'Sistema', action: 'Inicialización', detail: 'Portal de Down Town Cab Co inicializado con datos de demostración.' }
       ],
+      activities: [],
+      absences: [],
+      infractions: [],
+      bonuses: [],
+      announcements: [
+        { id: uid('ann'), title: 'Bienvenidos al portal interno', body: 'Ya está operativo el portal de empleados de Down Town Cab Co. Desde aquí podréis registrar actividades, solicitar ausencias y consultar comunicados oficiales. Cualquier incidencia, comunicadla a RRHH.', date: now, author: 'Dirección', audience: 'todos' }
+      ],
+      notifications: [],
+      rankHistory: [],
+      observations: [],
+      accounting: [],
+      categories: {
+        income: ['Servicios de taxi', 'Contratos', 'Bonos/Extras', 'Otros ingresos'],
+        expense: ['Combustible', 'Mantenimiento', 'Salarios', 'Licencias', 'Seguros', 'Otros gastos']
+      },
+      fleet: [
+        { id: uid('veh'), plate: 'DTC-001', model: 'Sedan Vapid Stanier', status: 'operativo', notes: 'Unidad compartida' },
+        { id: uid('veh'), plate: 'DTC-002', model: 'Sedan Declasse Merit', status: 'operativo', notes: 'Unidad compartida' },
+        { id: uid('veh'), plate: 'DTC-003', model: 'SUV Albany Cavalcade', status: 'operativo', notes: 'Unidad compartida' }
+      ],
+      audit: [
+        { id: uid('aud'), date: now, user: 'Sistema', action: 'Inicialización', detail: 'Portal de Down Town Cab Co inicializado.' }
+      ],
       settings: {
         companyName: 'Down Town Cab Co.',
         ceo: 'Frank Tower',
@@ -276,6 +299,8 @@
   function showLogin() {
     loginScreen.style.display = '';
     appShell.classList.remove('active');
+    hideForcePassword();
+    loginError.classList.remove('show');
   }
   function showApp() {
     loginScreen.style.display = 'none';
@@ -283,18 +308,41 @@
     renderApp();
   }
 
+  const DEFAULT_PASSWORD_HASH = '1471538545f7dd4883ad389ed0d0611ed259ea5d4ce0412021b42a49b569700f';
+  let pendingPasswordUserId = null;
+  const forcePasswordForm = $('#force-password-form');
+
+  function showForcePassword(user) {
+    pendingPasswordUserId = user.id;
+    loginForm.style.display = 'none';
+    forcePasswordForm.style.display = '';
+    loginError.textContent = '';
+    loginError.classList.remove('show');
+    $('#new-pass').value = '';
+    $('#new-pass2').value = '';
+    $('#new-pass').focus();
+  }
+  function hideForcePassword() {
+    pendingPasswordUserId = null;
+    forcePasswordForm.style.display = 'none';
+    loginForm.style.display = '';
+  }
+
   loginForm.addEventListener('submit', async (e) => {
     e.preventDefault();
+    if (pendingPasswordUserId) return;
     const username = $('#login-user').value.trim().toLowerCase();
     const password = $('#login-pass').value;
     let user = null;
+    let usedDefault = false;
     try {
       const hash = await hashPassword(password);
       user = DB.users.find(u => u.username.toLowerCase() === username && u.password === hash);
+      if (user && hash === DEFAULT_PASSWORD_HASH) usedDefault = true;
       // Migrate legacy demo accounts that still store plaintext passwords.
       if (!user) {
         const legacy = DB.users.find(u => u.username.toLowerCase() === username && u.password === password);
-        if (legacy) { legacy.password = hash; saveDB(); user = legacy; }
+        if (legacy) { legacy.password = hash; saveDB(); user = legacy; usedDefault = (hash === DEFAULT_PASSWORD_HASH); }
       }
     } catch (err) {
       loginError.textContent = err.message || 'No se pudo verificar la contraseña.';
@@ -312,14 +360,46 @@
       return;
     }
     loginError.classList.remove('show');
+    $('#login-user').value = '';
+    $('#login-pass').value = '';
+    if (usedDefault || user.mustChangePassword) {
+      showForcePassword(user);
+      return;
+    }
+    completeLogin(user);
+  });
+
+  forcePasswordForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const user = DB.users.find(u => u.id === pendingPasswordUserId);
+    if (!user) { hideForcePassword(); return; }
+    const p1 = $('#new-pass').value;
+    const p2 = $('#new-pass2').value;
+    if (p1.length < 8) { loginError.textContent = 'La nueva contraseña debe tener al menos 8 caracteres.'; loginError.classList.add('show'); return; }
+    if (p1 !== p2) { loginError.textContent = 'Las contraseñas no coinciden.'; loginError.classList.add('show'); return; }
+    try {
+      const newHash = await hashPassword(p1);
+      if (newHash === DEFAULT_PASSWORD_HASH) { loginError.textContent = 'Debes elegir una contraseña diferente a la inicial.'; loginError.classList.add('show'); return; }
+      user.password = newHash;
+      user.mustChangePassword = false;
+      saveDB();
+      hideForcePassword();
+      loginError.classList.remove('show');
+      toast('Contraseña actualizada correctamente.', 'success');
+      completeLogin(user);
+    } catch (err) {
+      loginError.textContent = err.message || 'No se pudo guardar la contraseña.';
+      loginError.classList.add('show');
+    }
+  });
+
+  function completeLogin(user) {
     setSession({ userId: user.id, at: nowISO() });
     logAudit('Inicio de sesión', `${user.name} (${user.username}) inició sesión.`);
     saveDB();
-    $('#login-user').value = '';
-    $('#login-pass').value = '';
     showApp();
     trackPage('Portal - Inicio');
-  });
+  }
 
   $('#logout-btn').addEventListener('click', () => {
     const u = currentUser();
