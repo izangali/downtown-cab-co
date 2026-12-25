@@ -79,7 +79,7 @@
   // --------------------------------------------------
   // STORE
   // --------------------------------------------------
-  const STORE_KEY = 'dtc_data';
+  const STORE_KEY = 'dtc_data_v4';
   const SESSION_KEY = 'dtc_session';
 
   function defaultData() {
