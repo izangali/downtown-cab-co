@@ -101,3 +101,45 @@
     });
   }
 })();
+
+
+// Sync CEO / Managing Directors from portal data (same-browser demo)
+(function(){
+  function initials(name){
+    return (name||'').trim().split(/\s+/).slice(0,2).map(function(p){return p[0]||'';}).join('').toUpperCase() || 'DT';
+  }
+  function applyAvatar(el, photo, name){
+    if(!el) return;
+    if(photo){
+      el.classList.add('has-photo');
+      el.innerHTML = '<img src="'+photo+'" alt="'+(name||'')+'">';
+    } else {
+      el.classList.remove('has-photo');
+      el.innerHTML = '<span>'+initials(name)+'</span>';
+    }
+  }
+  try{
+    var raw = localStorage.getItem('dtc_data_v4');
+    if(!raw) return;
+    var db = JSON.parse(raw);
+    var users = Array.isArray(db.users) ? db.users : [];
+    var byUser = function(u){ return users.find(function(x){ return (x.username||'').toLowerCase() === u; }); };
+
+    var ceo = users.find(function(x){ return (x.rank||'').toLowerCase() === 'ceo'; }) || byUser('frank_tower');
+    if(ceo){
+      var ceoName = document.getElementById('public-ceo-name');
+      if(ceoName) ceoName.textContent = ceo.name || 'Frank Tower';
+      applyAvatar(document.getElementById('public-ceo-photo'), ceo.photo, ceo.name || 'Frank Tower');
+    }
+
+    var cards = document.querySelectorAll('[data-username]');
+    cards.forEach(function(card){
+      var u = byUser((card.getAttribute('data-username')||'').toLowerCase());
+      if(!u) return;
+      var nameEl = card.querySelector('.leader-name');
+      var avatarEl = card.querySelector('.leader-avatar');
+      if(nameEl) nameEl.textContent = u.name || nameEl.textContent;
+      applyAvatar(avatarEl, u.photo, u.name || '');
+    });
+  }catch(e){ /* silent */ }
+})();
