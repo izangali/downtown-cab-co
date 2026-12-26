@@ -10,6 +10,7 @@ const files = [
   'public.js',
   'styles.css',
   'app.js',
+  'supabase-config.js',
   'manifest.json',
   'sw.js',
   'assets/logo.png'

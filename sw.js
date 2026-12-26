@@ -1,4 +1,4 @@
-const CACHE = 'dtc-v1';
+const CACHE = 'dtc-v2';
 const ASSETS = [
   '/',
   '/index.html',
@@ -7,6 +7,7 @@ const ASSETS = [
   '/styles.css',
   '/app.js',
   '/public.js',
+  '/supabase-config.js',
   '/assets/logo.png',
   '/manifest.json'
 ];
@@ -23,11 +24,13 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
+  const url = new URL(event.request.url);
+  if (url.origin !== location.origin) return;
   event.respondWith(
-    caches.match(event.request).then((cached) => cached || fetch(event.request).then((res) => {
+    fetch(event.request).then((res) => {
       const copy = res.clone();
       caches.open(CACHE).then((cache) => cache.put(event.request, copy)).catch(() => {});
       return res;
-    }).catch(() => cached))
+    }).catch(() => caches.match(event.request))
   );
 });

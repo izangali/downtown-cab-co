@@ -221,16 +221,12 @@
     return date.getUTCFullYear() + '-S' + String(weekNo).padStart(2, '0');
   }
 
-  function loadData() {
+  function loadLocalData() {
     const defaults = defaultData();
     try {
       const raw = localStorage.getItem(STORE_KEY);
-      if (!raw) {
-        localStorage.setItem(STORE_KEY, JSON.stringify(defaults));
-        return defaults;
-      }
+      if (!raw) return defaults;
       const data = JSON.parse(raw);
-      // Migrate demo data from older versions.
       (data.users || []).forEach(u => {
         if (!u.discord) {
           const seed = defaults.users.find(x => x.id === u.id);
@@ -239,16 +235,65 @@
         if (u.phone && !/^\d{6}$/.test(u.phone)) u.phone = '';
       });
       if (data.settings) data.settings.currency = 'USD';
-      localStorage.setItem(STORE_KEY, JSON.stringify(data));
       return data;
     } catch (e) {
-      localStorage.setItem(STORE_KEY, JSON.stringify(defaults));
       return defaults;
     }
   }
 
-  let DB = loadData();
-  function saveDB() { localStorage.setItem(STORE_KEY, JSON.stringify(DB)); }
+  const supa = (window.supabase && window.DTC_SUPABASE_URL && window.DTC_SUPABASE_ANON_KEY)
+    ? window.supabase.createClient(window.DTC_SUPABASE_URL, window.DTC_SUPABASE_ANON_KEY)
+    : null;
+
+  let DB = loadLocalData();
+  let _saveTimer = null;
+  let _saving = false;
+
+  function saveDB() {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(DB)); } catch (e) {}
+    if (!supa) return;
+    clearTimeout(_saveTimer);
+    _saveTimer = setTimeout(async () => {
+      try {
+        _saving = true;
+        await supa.from('portal_data').upsert({ id: 'main', data: DB, updated_at: new Date().toISOString() }, { onConflict: 'id' });
+      } catch (e) { console.warn('Supabase save error', e); }
+      finally { _saving = false; }
+    }, 250);
+  }
+
+  async function loadData() {
+    const defaults = defaultData();
+    if (!supa) {
+      DB = loadLocalData();
+      try { localStorage.setItem(STORE_KEY, JSON.stringify(DB)); } catch(e){}
+      return DB;
+    }
+    try {
+      const { data, error } = await supa.from('portal_data').select('data').eq('id', 'main').maybeSingle();
+      if (error) throw error;
+      if (data && data.data) {
+        DB = data.data;
+        (DB.users || []).forEach(u => {
+          if (!u.discord) {
+            const seed = defaults.users.find(x => x.id === u.id);
+            u.discord = seed ? seed.discord : normalizeDiscord(u.username || 'usuario');
+          }
+          if (u.phone && !/^\d{6}$/.test(u.phone)) u.phone = '';
+        });
+        if (DB.settings) DB.settings.currency = 'USD';
+      } else {
+        DB = loadLocalData();
+        try { await supa.from('portal_data').upsert({ id: 'main', data: DB, updated_at: new Date().toISOString() }, { onConflict: 'id' }); } catch(e){}
+      }
+      try { localStorage.setItem(STORE_KEY, JSON.stringify(DB)); } catch(e){}
+    } catch (e) {
+      console.warn('Supabase load error, using local data', e);
+      DB = loadLocalData();
+    }
+    return DB;
+  }
+
   function getSession() {
     try { return JSON.parse(localStorage.getItem(SESSION_KEY)); } catch { return null; }
   }
@@ -2759,8 +2804,8 @@ function renderDailyVisitsChart(daily) {
 // --------------------------------------------------
 // BOOT
 // --------------------------------------------------
-function boot() {
-  // If session exists and user valid, go to app
+async function boot() {
+  await loadData();
   const s = getSession();
   const u = currentUser();
   if (s && u) {

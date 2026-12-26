@@ -103,8 +103,8 @@
 })();
 
 
-// Sync CEO / Managing Directors from portal data (same-browser demo)
-(function(){
+// Sync CEO / Managing Directors from portal data (Supabase + local fallback)
+(async function(){
   function initials(name){
     return (name||'').trim().split(/\s+/).slice(0,2).map(function(p){return p[0]||'';}).join('').toUpperCase() || 'DT';
   }
@@ -118,20 +118,14 @@
       el.innerHTML = '<span>'+initials(name)+'</span>';
     }
   }
-  try{
-    var raw = localStorage.getItem('dtc_data_v4');
-    if(!raw) return;
-    var db = JSON.parse(raw);
-    var users = Array.isArray(db.users) ? db.users : [];
+  function renderFromUsers(users){
     var byUser = function(u){ return users.find(function(x){ return (x.username||'').toLowerCase() === u; }); };
-
     var ceo = users.find(function(x){ return (x.rank||'').toLowerCase() === 'ceo'; }) || byUser('frank_tower');
     if(ceo){
       var ceoName = document.getElementById('public-ceo-name');
       if(ceoName) ceoName.textContent = ceo.name || 'Frank Tower';
       applyAvatar(document.getElementById('public-ceo-photo'), ceo.photo, ceo.name || 'Frank Tower');
     }
-
     var cards = document.querySelectorAll('[data-username]');
     cards.forEach(function(card){
       var u = byUser((card.getAttribute('data-username')||'').toLowerCase());
@@ -141,5 +135,23 @@
       if(nameEl) nameEl.textContent = u.name || nameEl.textContent;
       applyAvatar(avatarEl, u.photo, u.name || '');
     });
+  }
+  try{
+    // Try Supabase first
+    if(window.supabase && window.DTC_SUPABASE_URL && window.DTC_SUPABASE_ANON_KEY){
+      var supa = window.supabase.createClient(window.DTC_SUPABASE_URL, window.DTC_SUPABASE_ANON_KEY);
+      var res = await supa.from('portal_data').select('data').eq('id','main').maybeSingle();
+      if(!res.error && res.data && res.data.data && Array.isArray(res.data.data.users)){
+        renderFromUsers(res.data.data.users);
+        return;
+      }
+    }
+  }catch(e){ /* fallback below */ }
+  try{
+    var raw = localStorage.getItem('dtc_data_v4');
+    if(!raw) return;
+    var db = JSON.parse(raw);
+    var users = Array.isArray(db.users) ? db.users : [];
+    renderFromUsers(users);
   }catch(e){ /* silent */ }
 })();
