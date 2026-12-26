@@ -10,6 +10,8 @@ const files = [
   'public.js',
   'styles.css',
   'app.js',
+  'manifest.json',
+  'sw.js',
   'assets/logo.png'
 ];
 

@@ -2776,3 +2776,95 @@ boot();
 
 })();
 
+
+
+// Theme toggle, install instructions, PWA
+(function(){
+  const THEME_KEY = 'dtc_theme';
+  const root = document.documentElement;
+  const btn = document.getElementById('theme-toggle');
+  const icon = document.getElementById('theme-icon');
+  const installBtn = document.getElementById('install-btn');
+
+  function applyTheme(t){
+    if(t === 'dark') root.setAttribute('data-theme','dark');
+    else root.removeAttribute('data-theme');
+    if(icon){
+      icon.innerHTML = t === 'dark'
+        ? '<circle cx="12" cy="12" r="4.5"/><path d="M12 2.5v2.2M12 19.3v2.2M4.2 4.2l1.6 1.6M18.2 18.2l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.2 19.8l1.6-1.6M18.2 5.8l1.6-1.6"/>'
+        : '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/>';
+    }
+  }
+  function getTheme(){
+    try { return localStorage.getItem(THEME_KEY) || 'light'; } catch(e){ return 'light'; }
+  }
+  applyTheme(getTheme());
+
+  if(btn){
+    btn.addEventListener('click', function(){
+      const next = getTheme() === 'dark' ? 'light' : 'dark';
+      try { localStorage.setItem(THEME_KEY, next); } catch(e){}
+      applyTheme(next);
+    });
+  }
+
+  function showInstall(){
+    const overlay = document.getElementById('modal-overlay');
+    const title = document.getElementById('modal-title');
+    const body = document.getElementById('modal-body');
+    const foot = document.getElementById('modal-foot');
+    if(!overlay || !title || !body || !foot) return;
+    title.textContent = 'Instalar aplicación';
+    body.innerHTML = `
+      <div style="display:grid;gap:16px;">
+        <div class="section-note"><strong>Down Town Cab Co.</strong> se puede instalar como aplicación para acceder más rápido, a pantalla completa y como una app más.</div>
+        <div class="card" style="box-shadow:none;">
+          <div class="card-header"><div><div class="card-title">📱 iPhone / iPad (iOS)</div><div class="card-sub">Safari</div></div></div>
+          <div class="card-body" style="font-size:14px;line-height:1.8;color:var(--p-muted,#555);">
+            1. Abre <strong>https://tudominio.com/portal</strong> en <strong>Safari</strong>.<br>
+            2. Pulsa el botón <strong>Compartir</strong> (icono de cuadrado con flecha hacia arriba).<br>
+            3. Baja y toca <strong>“Añadir a pantalla de inicio”</strong>.<br>
+            4. Pulsa <strong>Añadir</strong>. La app aparecerá en tu pantalla de inicio.
+          </div>
+        </div>
+        <div class="card" style="box-shadow:none;">
+          <div class="card-header"><div><div class="card-title">🤖 Android</div><div class="card-sub">Google Chrome</div></div></div>
+          <div class="card-body" style="font-size:14px;line-height:1.8;color:var(--p-muted,#555);">
+            1. Abre <strong>https://tudominio.com/portal</strong> en <strong>Chrome</strong>.<br>
+            2. Pulsa el menú <strong>⋮</strong> (arriba a la derecha).<br>
+            3. Toca <strong>“Instalar app”</strong> o <strong>“Añadir a pantalla de inicio”</strong>.<br>
+            4. Confirma en <strong>Instalar</strong>. Se añadirá como una app.
+          </div>
+        </div>
+        <div class="card" style="box-shadow:none;">
+          <div class="card-header"><div><div class="card-title">💻 PC (Windows / Mac)</div><div class="card-sub">Chrome o Edge</div></div></div>
+          <div class="card-body" style="font-size:14px;line-height:1.8;color:var(--p-muted,#555);">
+            1. Abre <strong>https://tudominio.com/portal</strong> en <strong>Chrome</strong> o <strong>Edge</strong>.<br>
+            2. En la barra de direcciones, haz clic en el icono de <strong>instalar</strong> (monitor con flecha) o abre el menú <strong>⋮</strong>.<br>
+            3. Selecciona <strong>“Instalar Down Town Cab Co…”</strong> / <strong>“Instalar esta app”</strong>.<br>
+            4. La app se abrirá en su propia ventana y quedará anclada.
+          </div>
+        </div>
+      </div>`;
+    foot.innerHTML = '<button type="button" class="btn btn-primary" id="install-close-btn">Entendido</button>';
+    overlay.classList.add('show');
+    overlay.setAttribute('aria-hidden','false');
+    const close = function(){ overlay.classList.remove('show'); overlay.setAttribute('aria-hidden','true'); };
+    document.getElementById('modal-close').onclick = close;
+    document.getElementById('install-close-btn').onclick = close;
+    overlay.onclick = function(e){ if(e.target === overlay) close(); };
+  }
+
+  if(installBtn){ installBtn.addEventListener('click', showInstall); }
+
+  if('serviceWorker' in navigator){
+    window.addEventListener('load', function(){ navigator.serviceWorker.register('/sw.js').catch(function(){}); });
+  }
+})();
+
+(function(){
+  var li=document.getElementById('login-install-link');
+  if(li) li.addEventListener('click',function(e){e.preventDefault(); var b=document.getElementById('install-btn'); if(b) b.click();});
+  var lt=document.getElementById('login-theme-link');
+  if(lt) lt.addEventListener('click',function(e){e.preventDefault(); var b=document.getElementById('theme-toggle'); if(b) b.click();});
+})();

@@ -4,11 +4,18 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Down Town Cab Co - Servicio oficial de taxi en la ciudad. Trayectoria, profesionalidad y compromiso con cada viaje.">
+  <meta name="theme-color" content="#111110">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="DTC">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="apple-touch-icon" href="/assets/logo.png">
   <title>Down Town Cab Co | Servicio Oficial de Taxi</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
+  <script>try{var t=localStorage.getItem('dtc_theme');if(t==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}</script>
 </head>
 <body>
   <!-- NAV -->
@@ -263,7 +270,7 @@
       </div>
       <div class="footer-meta">
         <p>&copy; <span id="footer-year"></span> Down Town Cab Co. Todos los derechos reservados.</p>
-        <p class="footer-sub">CEO: Frank Tower</p>
+        <p class="footer-sub">CEO: Frank Tower · <a href="#" id="public-install-link" style="color:inherit;text-decoration:underline;">Instalar app</a> · <a href="#" id="public-theme-link" style="color:inherit;text-decoration:underline;">Modo claro/oscuro</a></p>
       </div>
     </div>
   </footer>

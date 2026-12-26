@@ -1,0 +1,15 @@
+{
+  "name": "Down Town Cab Co",
+  "short_name": "DTC Portal",
+  "description": "Portal interno y web corporativa de Down Town Cab Co.",
+  "start_url": "/portal",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#111110",
+  "theme_color": "#111110",
+  "lang": "es",
+  "icons": [
+    { "src": "/assets/logo.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/assets/logo.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

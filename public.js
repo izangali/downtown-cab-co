@@ -65,3 +65,39 @@
         });
       } catch (e) { /* silent */ }
     })();
+
+// PWA + theme
+(function(){
+  try{
+    const t=localStorage.getItem('dtc_theme');
+    if(t) document.documentElement.setAttribute('data-theme',t);
+  }catch(e){}
+  if('serviceWorker' in navigator){
+    window.addEventListener('load', function(){ navigator.serviceWorker.register('/sw.js').catch(function(){}); });
+  }
+})();
+
+
+(function(){
+  var themeLink = document.getElementById('public-theme-link');
+  if(themeLink){
+    themeLink.addEventListener('click', function(e){
+      e.preventDefault();
+      var next = (localStorage.getItem('dtc_theme') === 'dark') ? 'light' : 'dark';
+      localStorage.setItem('dtc_theme', next);
+      if(next==='dark') document.documentElement.setAttribute('data-theme','dark');
+      else document.documentElement.removeAttribute('data-theme');
+    });
+  }
+  var installLink = document.getElementById('public-install-link');
+  if(installLink){
+    installLink.addEventListener('click', function(e){
+      e.preventDefault();
+      var msg = 'CÓMO INSTALAR LA APP\n\n'
+        + '📱 iPhone/iPad (Safari):\n1. Abre la web en Safari\n2. Pulsa Compartir (cuadrado con flecha)\n3. "Añadir a pantalla de inicio"\n4. Confirmar "Añadir"\n\n'
+        + '🤖 Android (Chrome):\n1. Abre la web en Chrome\n2. Menú ⋮\n3. "Instalar app" / "Añadir a pantalla de inicio"\n4. Confirmar "Instalar"\n\n'
+        + '💻 PC (Chrome/Edge):\n1. Abre la web en Chrome o Edge\n2. Icono de instalar en la barra de direcciones (o menú ⋮)\n3. "Instalar Down Town Cab Co..."\n4. Se abrirá como app en su propia ventana';
+      alert(msg);
+    });
+  }
+})();
