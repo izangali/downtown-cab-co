@@ -3075,3 +3075,9 @@ html[data-theme="dark"] .section-note p { color: #E4E2DC; }
 
 html[data-theme="dark"] .kpi-good { color: #6DD29A; }
 html[data-theme="dark"] .kpi-bad { color: #F08A80; }
+html[data-theme="dark"] .emp-card { background: #1A1B1D; border-color: #2D2F32; box-shadow: none; }
+html[data-theme="dark"] .emp-card-info { border-color: #2D2F32; }
+html[data-theme="dark"] .emp-card-name,
+html[data-theme="dark"] .emp-card-info strong { color: #FFFFFF; }
+html[data-theme="dark"] .emp-card-rank,
+html[data-theme="dark"] .emp-card-info span { color: #D6D4CE; }
