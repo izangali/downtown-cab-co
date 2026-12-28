@@ -2998,5 +2998,22 @@ html[data-theme="dark"] .about-card p { color: #B8B7B2; }
 html[data-theme="dark"] .about-card-main { background: #111213; border-color: #2A2B2E; }
 html[data-theme="dark"] .about-card-main p { color: #CFCBC0; }
 html[data-theme="dark"] .footer-meta { color: #8A8882; }
-html[data-theme="dark"] .footer-sub { color: #8A8882; }
+html[data-theme="dark"] .footer-sub { color: #E8E7E3; }
 html[data-theme="dark"] .hero { background: radial-gradient(circle at 80% 10%, #24221C 0%, #121211 40%, #0A0A0B 100%); }
+html[data-theme="dark"] .ceo-name { color: #FFFFFF; }
+html[data-theme="dark"] .ceo-role { color: #F2C200; }
+html[data-theme="dark"] .ceo-text strong { color: #FFFFFF; }
+
+/* Dark mode: remaining light surfaces and controls */
+html[data-theme="dark"] .card-body,
+html[data-theme="dark"] .card-body.no-pad,
+html[data-theme="dark"] .modal-body { background: #1A1B1D; color: #E8E7E3; }
+html[data-theme="dark"] .btn-outline { background: #1D1E20; border-color: #3A3C40; color: #E0DFDA; }
+html[data-theme="dark"] .btn-outline:hover { background: #252628; border-color: #55575C; color: #F2F1ED; }
+html[data-theme="dark"] .btn-danger { background: #2A1918; border-color: #4A2A28; color: #F08A80; }
+html[data-theme="dark"] .btn-danger:hover { background: #3A211F; }
+html[data-theme="dark"] .btn-success { background: #16271D; border-color: #244A33; color: #6DD29A; }
+html[data-theme="dark"] .btn-success:hover { background: #1D3527; }
+html[data-theme="dark"] .small-select { background: #151618; border-color: #3A3C40; color: #F0EFEB; color-scheme: dark; }
+html[data-theme="dark"] .bar-track { background: #2A2B2E; }
+html[data-theme="dark"] .empty-row { color: #A8A8A3; }

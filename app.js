@@ -1145,37 +1145,43 @@ function renderMyAbsences() {
       </div>
     </div>`;
 
-  $('#btn-new-absence').addEventListener('click', () => {
-    openModal({
-      title: 'Nueva solicitud de ausencia',
-      sub: 'Solicita un permiso o vacaciones.',
-      body: `
-        <div class="form-grid">
-          <div class="field"><label>Tipo</label>
-            <select id="ab-type"><option>Permiso</option><option>Vacaciones</option><option>Baja médica</option><option>Asunto personal</option><option>Otro</option></select>
-          </div>
-          <div class="field"><label>Desde</label><input id="ab-from" type="date" value="${todayISO()}"></div>
-          <div class="field"><label>Hasta</label><input id="ab-to" type="date" value="${todayISO()}"></div>
-          <div class="field full"><label>Motivo</label><textarea id="ab-reason" placeholder="Explica brevemente el motivo"></textarea></div>
-        </div>`,
-      footer: `<button class="btn btn-outline btn-sm" id="ab-cancel">Cancelar</button><button class="btn btn-primary btn-sm" id="ab-save">Enviar solicitud</button>`
-    });
-    $('#ab-cancel').onclick = closeModal;
-    $('#ab-save').onclick = () => {
-      const type = $('#ab-type').value;
-      const from = $('#ab-from').value;
-      const to = $('#ab-to').value;
-      const reason = $('#ab-reason').value.trim();
-      if (!from || !to) { toast('Indica las fechas.', 'error'); return; }
-      if (to < from) { toast('La fecha final no puede ser anterior a la inicial.', 'error'); return; }
-      DB.absences.unshift({ id: uid('abs'), userId: u.id, type, from, to, reason, status: 'pendiente', createdAt: nowISO(), resolvedBy:'', resolvedAt:'' });
-      logAudit('Solicitud de ausencia', `${u.name} solicitó ${type.toLowerCase()} (${from} a ${to}).`);
-      const absMsg = `${u.name} ha solicitado ${type.toLowerCase()} del ${fmtDate(from)} al ${fmtDate(to)}.`;
-      notifyRole('rrhh', absMsg, 'alert', u.id);
-      notifyRole('admin', absMsg, 'alert', u.id);
-      saveDB(); closeModal(); toast('Solicitud enviada.', 'success'); renderMyAbsences(); renderSidebar();
-    };
+  $('#btn-new-absence').addEventListener('click', () => openNewAbsenceModal(renderMyAbsences));
+}
+
+function openNewAbsenceModal(afterSave) {
+  const u = currentUser();
+  if (!u) return;
+  openModal({
+    title: 'Nueva solicitud de ausencia',
+    sub: 'Solicita un permiso o vacaciones.',
+    body: `
+      <div class="form-grid">
+        <div class="field"><label>Tipo</label>
+          <select id="ab-type"><option>Permiso</option><option>Vacaciones</option><option>Baja médica</option><option>Asunto personal</option><option>Otro</option></select>
+        </div>
+        <div class="field"><label>Desde</label><input id="ab-from" type="date" value="${todayISO()}"></div>
+        <div class="field"><label>Hasta</label><input id="ab-to" type="date" value="${todayISO()}"></div>
+        <div class="field full"><label>Motivo</label><textarea id="ab-reason" placeholder="Explica brevemente el motivo"></textarea></div>
+      </div>`,
+    footer: `<button class="btn btn-outline btn-sm" id="ab-cancel">Cancelar</button><button class="btn btn-primary btn-sm" id="ab-save">Enviar solicitud</button>`
   });
+  $('#ab-cancel').onclick = closeModal;
+  $('#ab-save').onclick = () => {
+    const type = $('#ab-type').value;
+    const from = $('#ab-from').value;
+    const to = $('#ab-to').value;
+    const reason = $('#ab-reason').value.trim();
+    if (!from || !to) { toast('Indica las fechas.', 'error'); return; }
+    if (to < from) { toast('La fecha final no puede ser anterior a la inicial.', 'error'); return; }
+    DB.absences.unshift({ id: uid('abs'), userId: u.id, type, from, to, reason, status: 'pendiente', createdAt: nowISO(), resolvedBy:'', resolvedAt:'' });
+    logAudit('Solicitud de ausencia', `${u.name} solicitó ${type.toLowerCase()} (${from} a ${to}).`);
+    const absMsg = `${u.name} ha solicitado ${type.toLowerCase()} del ${fmtDate(from)} al ${fmtDate(to)}.`;
+    notifyRole('rrhh', absMsg, 'alert', u.id);
+    notifyRole('admin', absMsg, 'alert', u.id);
+    saveDB(); closeModal(); toast('Solicitud enviada.', 'success');
+    if (afterSave) afterSave(); else renderMyAbsences();
+    renderSidebar();
+  };
 }
 
 // --------------------------------------------------
@@ -1793,7 +1799,7 @@ function renderHRAbsences() {
   const list = [...DB.absences].sort((a,b)=> (b.createdAt||'').localeCompare(a.createdAt||''));
   $('#content').innerHTML = `
     <div class="panel active">
-      ${panelHeader('Solicitudes de ausencia', 'Revisa y gestiona las solicitudes del personal.')}
+      ${panelHeader('Solicitudes de ausencia', 'Revisa y gestiona las solicitudes del personal.', `<button class="btn btn-primary btn-sm" id="btn-new-absence">+ Nueva solicitud</button>`)}
       <div class="card">
         <div class="card-header"><div><div class="card-title">Solicitudes</div><div class="card-sub">${list.filter(a=>a.status==='pendiente').length} pendiente(s)</div></div></div>
         <div class="card-body no-pad"><div class="table-wrap"><table class="data-table">
@@ -1819,6 +1825,7 @@ function renderHRAbsences() {
         </table></div></div>
       </div>
     </div>`;
+  $('#btn-new-absence').addEventListener('click', () => openNewAbsenceModal(renderHRAbsences));
   $$('#content [data-abs-ok]').forEach(b => b.addEventListener('click', () => resolveAbsence(b.dataset.absOk, 'aprobada')));
   $$('#content [data-abs-no]').forEach(b => b.addEventListener('click', () => resolveAbsence(b.dataset.absNo, 'denegada')));
 }
