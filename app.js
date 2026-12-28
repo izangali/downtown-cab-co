@@ -326,8 +326,8 @@
   function notifyMany(userIds, text, type = 'info') {
     userIds.forEach(id => notify(id, text, type));
   }
-  function notifyRole(role, text, type = 'info') {
-    DB.users.filter(u => u.role === role && u.status === 'activo').forEach(u => notify(u.id, text, type));
+  function notifyRole(role, text, type = 'info', excludeUserId = null) {
+    DB.users.filter(u => u.role === role && u.status === 'activo' && u.id !== excludeUserId).forEach(u => notify(u.id, text, type));
   }
   function notifyAll(text, type = 'info') {
     DB.users.filter(u => u.status === 'activo').forEach(u => notify(u.id, text, type));
@@ -498,6 +498,7 @@
       { section: 'Mi espacio', items: [
         { id: 'dashboard', label: 'Dashboard', icon: 'home' },
         { id: 'profile', label: 'Mi perfil', icon: 'user' },
+        { id: 'my-absences', label: 'Mis ausencias', icon: 'calendar' },
         { id: 'notifications', label: 'Notificaciones', icon: 'bell', badge: () => unreadCount() }
       ]},
       { section: 'Administración', items: [
@@ -1170,8 +1171,8 @@ function renderMyAbsences() {
       DB.absences.unshift({ id: uid('abs'), userId: u.id, type, from, to, reason, status: 'pendiente', createdAt: nowISO(), resolvedBy:'', resolvedAt:'' });
       logAudit('Solicitud de ausencia', `${u.name} solicitó ${type.toLowerCase()} (${from} a ${to}).`);
       const absMsg = `${u.name} ha solicitado ${type.toLowerCase()} del ${fmtDate(from)} al ${fmtDate(to)}.`;
-      notifyRole('rrhh', absMsg, 'alert');
-      notifyRole('admin', absMsg, 'alert');
+      notifyRole('rrhh', absMsg, 'alert', u.id);
+      notifyRole('admin', absMsg, 'alert', u.id);
       saveDB(); closeModal(); toast('Solicitud enviada.', 'success'); renderMyAbsences(); renderSidebar();
     };
   });
@@ -2118,8 +2119,8 @@ function renderAdminRoles() {
   const ranks = DB.settings.ranks;
   const perms = [
     { name: 'Empleado', desc: 'Acceso al portal personal: dashboard, perfil, actividades, historial, ausencias, rango, infracciones, bonificaciones, comunicados y notificaciones.', color: 'gray' },
-    { name: 'Recursos Humanos', desc: 'Acceso a gestión de empleados, contrataciones, rangos, infracciones, observaciones, ausencias, bonificaciones, actividad global y publicación de comunicados.', color: 'blue' },
-    { name: 'Administrador', desc: 'Control total: dashboard general, empleados, rangos y permisos, RRHH, contabilidad, analíticas web, flota, comunicados, auditoría y configuración.', color: 'dark' }
+    { name: 'Recursos Humanos', desc: 'Espacio personal (actividades y solicitud de ausencias propias) y gestión de empleados, contrataciones, rangos, infracciones, observaciones, ausencias, bonificaciones, actividad global y publicación de comunicados.', color: 'blue' },
+    { name: 'Administrador', desc: 'Espacio personal (solicitud de ausencias propias) y control total: dashboard general, empleados, rangos y permisos, RRHH, contabilidad, analíticas web, flota, comunicados, auditoría y configuración.', color: 'dark' }
   ];
   $('#content').innerHTML = `
     <div class="panel active">

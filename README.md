@@ -12,8 +12,8 @@ Web oficial y portal interno de **Down Town Cab Co.**
 ## Roles del portal
 
 - **Empleado**: dashboard, perfil, actividades, historial, ausencias, rango, infracciones, bonificaciones, comunicados y notificaciones.
-- **RRHH**: gestión de empleados, contrataciones, rangos, infracciones, observaciones, ausencias, bonificaciones, actividad de plantilla y comunicados.
-- **Admin**: resumen general, gestión de empleados, rangos y permisos, RRHH, contabilidad, analíticas web, flota, comunicados, auditoría y configuración.
+- **RRHH**: espacio personal (actividades y solicitud de ausencias propias), gestión de empleados, contrataciones, rangos, infracciones, observaciones, ausencias, bonificaciones, actividad de plantilla y comunicados.
+- **Admin**: espacio personal (solicitud de ausencias propias), resumen general, gestión de empleados, rangos y permisos, RRHH, contabilidad, analíticas web, flota, comunicados, auditoría y configuración.
 
 ## Cuentas demo
 
