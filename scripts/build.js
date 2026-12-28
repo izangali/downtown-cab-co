@@ -13,7 +13,8 @@ const files = [
   'supabase-config.js',
   'manifest.json',
   'sw.js',
-  'assets/logo.png'
+  'assets/logo.png',
+  'assets/elan-logo.png'
 ];
 
 fs.rmSync(out, { recursive: true, force: true });
