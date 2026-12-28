@@ -1,4 +1,4 @@
-const CACHE = 'dtc-v2';
+const CACHE = 'dtc-v3';
 const ASSETS = [
   '/',
   '/index.html',
@@ -8,7 +8,11 @@ const ASSETS = [
   '/app.js',
   '/public.js',
   '/supabase-config.js',
+  '/favicon.ico',
   '/assets/logo.png',
+  '/assets/elan-logo.png',
+  '/assets/icon-192.png',
+  '/assets/icon-512.png',
   '/manifest.json'
 ];
 
