@@ -1,7 +1,7 @@
 {
-  "name": "Down Town Cab Co",
+  "name": "Dowtown Cab Co",
   "short_name": "DTC Portal",
-  "description": "Portal interno y web corporativa de Down Town Cab Co.",
+  "description": "Portal interno y web corporativa de Dowtown Cab Co.",
   "start_url": "/portal",
   "scope": "/",
   "display": "standalone",

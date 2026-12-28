@@ -143,13 +143,13 @@
         { id: uid('bon'), userId: 'u_emp1', amount: 150, reason: 'Mejor rendimiento semanal', week: weekLabel(new Date()), date: t, createdBy: 'Frank Tower' }
       ],
       announcements: [
-        { id: uid('ann'), title: 'Bienvenidos al nuevo portal interno', body: 'Ya está operativo el portal de empleados de Down Town Cab Co. Desde aquí podréis registrar actividades, solicitar ausencias y consultar comunicados oficiales. Cualquier incidencia, comunicadla a RRHH.', date: now, author: 'Frank Tower', audience: 'todos' },
+        { id: uid('ann'), title: 'Bienvenidos al nuevo portal interno', body: 'Ya está operativo el portal de empleados de Dowtown Cab Co. Desde aquí podréis registrar actividades, solicitar ausencias y consultar comunicados oficiales. Cualquier incidencia, comunicadla a RRHH.', date: now, author: 'Frank Tower', audience: 'todos' },
         { id: uid('ann'), title: 'Recordatorio: mantenimiento de vehículos', body: 'Recordamos a todos los conductores revisar el estado del vehículo asignado antes de iniciar el turno y reportar cualquier incidencia al departamento correspondiente.', date: now, author: 'Laura Méndez', audience: 'todos' }
       ],
       notifications: [
-        { id: uid('not'), userId: 'u_emp1', text: 'Bienvenido al portal de empleados de Down Town Cab Co.', date: now, read: false, type: 'info' },
-        { id: uid('not'), userId: 'u_emp2', text: 'Bienvenido al portal de empleados de Down Town Cab Co.', date: now, read: false, type: 'info' },
-        { id: uid('not'), userId: 'u_emp3', text: 'Bienvenido al portal de empleados de Down Town Cab Co.', date: now, read: false, type: 'info' },
+        { id: uid('not'), userId: 'u_emp1', text: 'Bienvenido al portal de empleados de Dowtown Cab Co.', date: now, read: false, type: 'info' },
+        { id: uid('not'), userId: 'u_emp2', text: 'Bienvenido al portal de empleados de Dowtown Cab Co.', date: now, read: false, type: 'info' },
+        { id: uid('not'), userId: 'u_emp3', text: 'Bienvenido al portal de empleados de Dowtown Cab Co.', date: now, read: false, type: 'info' },
         { id: uid('not'), userId: 'u_rrhh', text: 'Tienes una solicitud de ausencia pendiente de revisar.', date: now, read: false, type: 'alert' },
         { id: uid('not'), userId: 'u_admin', text: 'Portal configurado correctamente. Bienvenido, Frank.', date: now, read: false, type: 'info' }
       ],
@@ -178,14 +178,14 @@
         { id: uid('veh'), plate: 'DTC-003', model: 'SUV Albany Cavalcade', status: 'taller', notes: 'Revisión de frenos · unidad compartida' }
       ],
       audit: [
-        { id: uid('aud'), date: now, user: 'Sistema', action: 'Inicialización', detail: 'Portal de Down Town Cab Co inicializado con datos de demostración.' }
+        { id: uid('aud'), date: now, user: 'Sistema', action: 'Inicialización', detail: 'Portal de Dowtown Cab Co inicializado con datos de demostración.' }
       ],
       activities: [],
       absences: [],
       infractions: [],
       bonuses: [],
       announcements: [
-        { id: uid('ann'), title: 'Bienvenidos al portal interno', body: 'Ya está operativo el portal de empleados de Down Town Cab Co. Desde aquí podréis registrar actividades, solicitar ausencias y consultar comunicados oficiales. Cualquier incidencia, comunicadla a RRHH.', date: now, author: 'Dirección', audience: 'todos' }
+        { id: uid('ann'), title: 'Bienvenidos al portal interno', body: 'Ya está operativo el portal de empleados de Dowtown Cab Co. Desde aquí podréis registrar actividades, solicitar ausencias y consultar comunicados oficiales. Cualquier incidencia, comunicadla a RRHH.', date: now, author: 'Dirección', audience: 'todos' }
       ],
       notifications: [],
       rankHistory: [],
@@ -201,10 +201,10 @@
         { id: uid('veh'), plate: 'DTC-003', model: 'SUV Albany Cavalcade', status: 'operativo', notes: 'Unidad compartida' }
       ],
       audit: [
-        { id: uid('aud'), date: now, user: 'Sistema', action: 'Inicialización', detail: 'Portal de Down Town Cab Co inicializado.' }
+        { id: uid('aud'), date: now, user: 'Sistema', action: 'Inicialización', detail: 'Portal de Dowtown Cab Co inicializado.' }
       ],
       settings: {
-        companyName: 'Down Town Cab Co.',
+        companyName: 'Dowtown Cab Co.',
         ceo: 'Frank Tower',
         discord: 'https://discord.gg/94UhgCf4y4',
         currency: 'USD'
@@ -616,7 +616,7 @@
 
   function setTopbar(title, sub) {
     $('#topbar-title').textContent = title;
-    $('#topbar-sub').textContent = sub || 'Down Town Cab Co.';
+    $('#topbar-sub').textContent = sub || 'Dowtown Cab Co.';
   }
 
   function renderApp() {
@@ -807,7 +807,7 @@ function renderDashboard() {
 
   $('#content').innerHTML = `
     <div class="panel active">
-      ${panelHeader('Bienvenido, ' + escapeHTML(u.name.split(' ')[0]), 'Aquí tienes un resumen de tu actividad en Down Town Cab Co.')}
+      ${panelHeader('Bienvenido, ' + escapeHTML(u.name.split(' ')[0]), 'Aquí tienes un resumen de tu actividad en Dowtown Cab Co.')}
       <div class="stats-grid">
         ${statCard('Mis servicios', myActs.length, 'Total registrados', {icon:'clipboard'})}
         ${statCard('Ausencias', myAbs.length, pendingAbs + ' pendiente(s)', {icon:'calendar'})}
@@ -1298,7 +1298,7 @@ function renderAnnouncements() {
   const list = [...DB.announcements].sort((a,b)=> (b.date||'').localeCompare(a.date||''));
   $('#content').innerHTML = `
     <div class="panel active">
-      ${panelHeader('Comunicados internos', 'Circulares y anuncios oficiales de Down Town Cab Co.')}
+      ${panelHeader('Comunicados internos', 'Circulares y anuncios oficiales de Dowtown Cab Co.')}
       <div class="card">
         <div class="card-header"><div><div class="card-title">Tablón de comunicados</div><div class="card-sub">${list.length} comunicado(s)</div></div></div>
         <div class="item-list">
@@ -1545,7 +1545,7 @@ function openEmployeeModal(id) {
     if (isNew) {
       const newUser = { id: uid('u'), username, password: storedPassword, name, dni, discord, phone, email, role, rank, photo:'', status, joined, bio };
       DB.users.push(newUser);
-      notify(newUser.id, 'Tu cuenta en Down Town Cab Co. ha sido creada. Bienvenido/a.', 'info');
+      notify(newUser.id, 'Tu cuenta en Dowtown Cab Co. ha sido creada. Bienvenido/a.', 'info');
       logAudit('Empleado creado', `Se creó la ficha de ${name} (${username}).`);
     } else {
       Object.assign(emp, { name, username, dni, discord, phone, email, role, rank, status, joined, bio, password: storedPassword });
@@ -2034,7 +2034,7 @@ function renderAdminOverview() {
           <div class="card-body">
             <div class="info-grid">
               <div class="info-item"><span class="info-label">CEO</span><div class="info-value">${escapeHTML(DB.settings.ceo || 'Frank Tower')}</div></div>
-              <div class="info-item"><span class="info-label">Empresa</span><div class="info-value">${escapeHTML(DB.settings.companyName || 'Down Town Cab Co.')}</div></div>
+              <div class="info-item"><span class="info-label">Empresa</span><div class="info-value">${escapeHTML(DB.settings.companyName || 'Dowtown Cab Co.')}</div></div>
               <div class="info-item"><span class="info-label">Vehículos en flota</span><div class="info-value">${DB.fleet.length}</div></div>
               <div class="info-item"><span class="info-label">Operativos</span><div class="info-value">${DB.fleet.filter(v=>v.status==='operativo').length}</div></div>
               <div class="info-item"><span class="info-label">Ingresos del mes</span><div class="info-value">${fmtMoney(monthIncome)}</div></div>
@@ -2417,7 +2417,7 @@ function renderAdminAccounting() {
 
   $('#content').innerHTML = `
     <div class="panel active">
-      ${panelHeader('Contabilidad', 'Control financiero de Down Town Cab Co.', `
+      ${panelHeader('Contabilidad', 'Control financiero de Dowtown Cab Co.', `
         <button class="btn btn-outline btn-sm" id="acc-export">Exportar informe</button>
         <button class="btn btn-primary btn-sm" id="acc-new">+ Registrar movimiento</button>
       `)}
@@ -2845,7 +2845,7 @@ boot();
     title.textContent = 'Instalar aplicación';
     body.innerHTML = `
       <div style="display:grid;gap:16px;">
-        <div class="section-note"><strong>Down Town Cab Co.</strong> se puede instalar como aplicación para acceder más rápido, a pantalla completa y como una app más.</div>
+        <div class="section-note"><strong>Dowtown Cab Co.</strong> se puede instalar como aplicación para acceder más rápido, a pantalla completa y como una app más.</div>
         <div class="card" style="box-shadow:none;">
           <div class="card-header"><div><div class="card-title">📱 iPhone / iPad (iOS)</div><div class="card-sub">Safari</div></div></div>
           <div class="card-body" style="font-size:14px;line-height:1.8;color:var(--p-muted,#555);">
@@ -2869,7 +2869,7 @@ boot();
           <div class="card-body" style="font-size:14px;line-height:1.8;color:var(--p-muted,#555);">
             1. Abre <strong>https://tudominio.com/portal</strong> en <strong>Chrome</strong> o <strong>Edge</strong>.<br>
             2. En la barra de direcciones, haz clic en el icono de <strong>instalar</strong> (monitor con flecha) o abre el menú <strong>⋮</strong>.<br>
-            3. Selecciona <strong>“Instalar Down Town Cab Co…”</strong> / <strong>“Instalar esta app”</strong>.<br>
+            3. Selecciona <strong>“Instalar Dowtown Cab Co…”</strong> / <strong>“Instalar esta app”</strong>.<br>
             4. La app se abrirá en su propia ventana y quedará anclada.
           </div>
         </div>

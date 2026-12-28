@@ -88,7 +88,7 @@
       var msg = 'CÓMO INSTALAR LA APP\n\n'
         + '📱 iPhone/iPad (Safari):\n1. Abre la web en Safari\n2. Pulsa Compartir (cuadrado con flecha)\n3. "Añadir a pantalla de inicio"\n4. Confirmar "Añadir"\n\n'
         + '🤖 Android (Chrome):\n1. Abre la web en Chrome\n2. Menú ⋮\n3. "Instalar app" / "Añadir a pantalla de inicio"\n4. Confirmar "Instalar"\n\n'
-        + '💻 PC (Chrome/Edge):\n1. Abre la web en Chrome o Edge\n2. Icono de instalar en la barra de direcciones (o menú ⋮)\n3. "Instalar Down Town Cab Co..."\n4. Se abrirá como app en su propia ventana';
+        + '💻 PC (Chrome/Edge):\n1. Abre la web en Chrome o Edge\n2. Icono de instalar en la barra de direcciones (o menú ⋮)\n3. "Instalar Dowtown Cab Co..."\n4. Se abrirá como app en su propia ventana';
       alert(msg);
     });
   }

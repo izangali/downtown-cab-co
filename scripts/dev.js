@@ -35,6 +35,6 @@ http.createServer((req, res) => {
     res.end(data);
   });
 }).listen(port, () => {
-  console.log(`Down Town Cab Co dev server: http://localhost:${port}`);
+  console.log(`Dowtown Cab Co dev server: http://localhost:${port}`);
   console.log(`Portal: http://localhost:${port}/portal`);
 });

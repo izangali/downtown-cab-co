@@ -1,6 +1,6 @@
-# Down Town Cab Co.
+# Dowtown Cab Co.
 
-Web oficial y portal interno de **Down Town Cab Co.**
+Web oficial y portal interno de **Dowtown Cab Co.**
 
 ## Contenido
 

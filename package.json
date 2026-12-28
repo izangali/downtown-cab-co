@@ -2,7 +2,7 @@
   "name": "downtown-cab-co",
   "version": "1.0.0",
   "private": true,
-  "description": "Web oficial y portal interno de Down Town Cab Co.",
+  "description": "Web oficial y portal interno de Dowtown Cab Co.",
   "scripts": {
     "build": "node scripts/build.js",
     "dev": "node scripts/dev.js"
