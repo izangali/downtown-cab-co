@@ -2977,3 +2977,26 @@ html[data-theme="dark"] .leader-role{color:#A8A8A3;}
 .ceo-monogram.has-photo span{display:none;}
 .leader-avatar.has-photo{padding:0;overflow:hidden;background:#111;}
 .leader-avatar.has-photo span{display:none;}
+
+/* Force-dark public site adjustments */
+html[data-theme="dark"] body { background: #0F1011; color: #E8E7E3; }
+html[data-theme="dark"] .section-about { background: #141516; }
+html[data-theme="dark"] .section-contact { background: #101112; }
+html[data-theme="dark"] .ceo-block { background: #1A1B1D; border-color: #2D2F32; }
+html[data-theme="dark"] .ceo-content { background: #1A1B1D; }
+html[data-theme="dark"] .ceo-text { color: #B8B7B2; }
+html[data-theme="dark"] .ceo-text strong { color: #F0EFEB; }
+html[data-theme="dark"] .ceo-signature-text { color: #A8A8A3; }
+html[data-theme="dark"] .eyebrow { color: #B8B7B2; }
+html[data-theme="dark"] .contact-point-icon { background: #1E1F22; border-color: #2D2F32; color: #F2C200; }
+html[data-theme="dark"] .contact-point-label { color: #A8A8A3; }
+html[data-theme="dark"] .contact-point-value { color: #E8E7E3; }
+html[data-theme="dark"] .contact-card-note { color: #8A8A86; }
+html[data-theme="dark"] .about-card { background: #1A1B1D; border-color: #2D2F32; }
+html[data-theme="dark"] .about-card h3 { color: #F0EFEB; }
+html[data-theme="dark"] .about-card p { color: #B8B7B2; }
+html[data-theme="dark"] .about-card-main { background: #111213; border-color: #2A2B2E; }
+html[data-theme="dark"] .about-card-main p { color: #CFCBC0; }
+html[data-theme="dark"] .footer-meta { color: #8A8882; }
+html[data-theme="dark"] .footer-sub { color: #8A8882; }
+html[data-theme="dark"] .hero { background: radial-gradient(circle at 80% 10%, #24221C 0%, #121211 40%, #0A0A0B 100%); }

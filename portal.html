@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" data-theme="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -17,7 +17,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
-  <script>try{var t=localStorage.getItem('dtc_theme');if(t==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}</script>
+  <script>try{localStorage.setItem('dtc_theme','dark');document.documentElement.setAttribute('data-theme','dark');}catch(e){document.documentElement.setAttribute('data-theme','dark');}</script>
 </head>
 <body class="portal-body">
 
@@ -83,7 +83,6 @@
             Volver al inicio
           </a>
           <a class="login-back" href="#" id="login-install-link" style="margin-top:0;">Instalar app</a>
-          <a class="login-back" href="#" id="login-theme-link" style="margin-top:0;">Modo oscuro/claro</a>
         </div>
       </div>
     </div>
@@ -125,9 +124,6 @@
         </div>
         <div class="topbar-right">
           <span class="topbar-date" id="topbar-date"></span>
-          <button class="topbar-icon-btn" id="theme-toggle" type="button" aria-label="Cambiar tema" title="Modo claro/oscuro">
-            <svg id="theme-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
-          </button>
           <button class="topbar-icon-btn" id="install-btn" type="button" aria-label="Instalar app" title="Instalar app">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M5 19h14"/></svg>
           </button>

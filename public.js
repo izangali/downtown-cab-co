@@ -66,12 +66,14 @@
       } catch (e) { /* silent */ }
     })();
 
-// PWA + theme
+// PWA + theme (forced dark)
 (function(){
   try{
-    const t=localStorage.getItem('dtc_theme');
-    if(t) document.documentElement.setAttribute('data-theme',t);
-  }catch(e){}
+    localStorage.setItem('dtc_theme','dark');
+    document.documentElement.setAttribute('data-theme','dark');
+  }catch(e){
+    document.documentElement.setAttribute('data-theme','dark');
+  }
   if('serviceWorker' in navigator){
     window.addEventListener('load', function(){ navigator.serviceWorker.register('/sw.js').catch(function(){}); });
   }
@@ -79,16 +81,6 @@
 
 
 (function(){
-  var themeLink = document.getElementById('public-theme-link');
-  if(themeLink){
-    themeLink.addEventListener('click', function(e){
-      e.preventDefault();
-      var next = (localStorage.getItem('dtc_theme') === 'dark') ? 'light' : 'dark';
-      localStorage.setItem('dtc_theme', next);
-      if(next==='dark') document.documentElement.setAttribute('data-theme','dark');
-      else document.documentElement.removeAttribute('data-theme');
-    });
-  }
   var installLink = document.getElementById('public-install-link');
   if(installLink){
     installLink.addEventListener('click', function(e){

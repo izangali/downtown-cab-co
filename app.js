@@ -2823,35 +2823,17 @@ boot();
 
 
 
-// Theme toggle, install instructions, PWA
+// Theme (forced dark) + install instructions, PWA
 (function(){
   const THEME_KEY = 'dtc_theme';
   const root = document.documentElement;
-  const btn = document.getElementById('theme-toggle');
-  const icon = document.getElementById('theme-icon');
   const installBtn = document.getElementById('install-btn');
 
-  function applyTheme(t){
-    if(t === 'dark') root.setAttribute('data-theme','dark');
-    else root.removeAttribute('data-theme');
-    if(icon){
-      icon.innerHTML = t === 'dark'
-        ? '<circle cx="12" cy="12" r="4.5"/><path d="M12 2.5v2.2M12 19.3v2.2M4.2 4.2l1.6 1.6M18.2 18.2l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.2 19.8l1.6-1.6M18.2 5.8l1.6-1.6"/>'
-        : '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/>';
-    }
+  function applyTheme(){
+    root.setAttribute('data-theme','dark');
+    try { localStorage.setItem(THEME_KEY, 'dark'); } catch(e){}
   }
-  function getTheme(){
-    try { return localStorage.getItem(THEME_KEY) || 'light'; } catch(e){ return 'light'; }
-  }
-  applyTheme(getTheme());
-
-  if(btn){
-    btn.addEventListener('click', function(){
-      const next = getTheme() === 'dark' ? 'light' : 'dark';
-      try { localStorage.setItem(THEME_KEY, next); } catch(e){}
-      applyTheme(next);
-    });
-  }
+  applyTheme();
 
   function showInstall(){
     const overlay = document.getElementById('modal-overlay');
@@ -2910,6 +2892,4 @@ boot();
 (function(){
   var li=document.getElementById('login-install-link');
   if(li) li.addEventListener('click',function(e){e.preventDefault(); var b=document.getElementById('install-btn'); if(b) b.click();});
-  var lt=document.getElementById('login-theme-link');
-  if(lt) lt.addEventListener('click',function(e){e.preventDefault(); var b=document.getElementById('theme-toggle'); if(b) b.click();});
 })();

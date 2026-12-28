@@ -1,4 +1,4 @@
-const CACHE = 'dtc-v3';
+const CACHE = 'dtc-v4';
 const ASSETS = [
   '/',
   '/index.html',
