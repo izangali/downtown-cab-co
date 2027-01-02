@@ -314,6 +314,34 @@
   function userById(id) { return DB.users.find(u => u.id === id); }
   function userName(id) { const u = userById(id); return u ? u.name : '—'; }
 
+  const RANK_PRIORITY = {
+    'ceo': 0,
+    'managing director': 1,
+    'people manager': 2,
+    'jefa de rrhh': 2,
+    'soho management': 3,
+    'operations lead': 4,
+    'senior driver': 5,
+    'conductor senior': 5,
+    'pro driver': 6,
+    'conductor': 7,
+    'support driver': 8,
+    'junior driver': 9,
+    'conductor junior': 9,
+    'future talent': 10
+  };
+  function rankWeight(rank) {
+    const key = String(rank || '').trim().toLowerCase();
+    if (!key) return 999;
+    return Object.prototype.hasOwnProperty.call(RANK_PRIORITY, key) ? RANK_PRIORITY[key] : 500;
+  }
+  function compareByRank(a, b) {
+    const ra = rankWeight(a.rank);
+    const rb = rankWeight(b.rank);
+    if (ra !== rb) return ra - rb;
+    return (a.name || '').localeCompare((b.name || ''), 'es');
+  }
+
   function logAudit(action, detail) {
     const u = currentUser();
     DB.audit.unshift({ id: uid('aud'), date: nowISO(), user: u ? u.name : 'Sistema', action, detail });
@@ -1389,8 +1417,8 @@ function renderHREmployees() {
   else if (sort === 'usuario') list.sort((a,b) => a.username.localeCompare(b.username, 'es'));
   else if (sort === 'estado') list.sort((a,b) => a.status.localeCompare(b.status, 'es') || a.name.localeCompare(b.name, 'es'));
   else if (sort === 'incorporacion') list.sort((a,b) => (b.joined || '').localeCompare(a.joined || ''));
-  else if (sort === 'sanciones') list.sort((a,b) => sanctionsOf(b.id) - sanctionsOf(a.id) || a.name.localeCompare(b.name, 'es'));
-  else list.sort((a,b) => (a.rank || 'zz').localeCompare(b.rank || 'zz', 'es') || a.name.localeCompare(b.name, 'es'));
+  else if (sort === 'sanciones') list.sort((a,b) => sanctionsOf(b.id) - sanctionsOf(a.id) || compareByRank(a,b));
+  else list.sort(compareByRank);
 
   const totalActive = DB.users.filter(x => x.status === 'activo').length;
   const withSanctions = DB.users.filter(x => sanctionsOf(x.id) > 0).length;
@@ -1629,7 +1657,7 @@ function renderHRRanks() {
       </div>
     </div>`;
   $('#rk-new').addEventListener('click', () => {
-    const opts = DB.users.map(x=>`<option value="${x.id}">${escapeHTML(x.name)} (${escapeHTML(x.rank||'Sin rango')})</option>`).join('');
+    const opts = DB.users.slice().sort(compareByRank).map(x=>`<option value="${x.id}">${escapeHTML(x.name)} (${escapeHTML(x.rank||'Sin rango')})</option>`).join('');
     openModal({
       title: 'Registrar cambio de rango',
       sub: 'Asciende o desciende a un empleado.',
@@ -1701,7 +1729,7 @@ function renderHRInfractions() {
 
 function openInfractionModal() {
   const u = currentUser();
-  const opts = DB.users.map(x=>`<option value="${x.id}">${escapeHTML(x.name)}</option>`).join('');
+  const opts = DB.users.slice().sort(compareByRank).map(x=>`<option value="${x.id}">${escapeHTML(x.name)}</option>`).join('');
   openModal({
     title: 'Registrar infracción',
     sub: 'Añade un strike o falta a un empleado.',
@@ -1760,7 +1788,7 @@ function renderHRObservations() {
       </div>
     </div>`;
   $('#obs-new').addEventListener('click', () => {
-    const opts = DB.users.map(x=>`<option value="${x.id}">${escapeHTML(x.name)}</option>`).join('');
+    const opts = DB.users.slice().sort(compareByRank).map(x=>`<option value="${x.id}">${escapeHTML(x.name)}</option>`).join('');
     openModal({
       title: 'Nueva observación',
       sub: 'Nota interna privada.',
@@ -1867,7 +1895,7 @@ function renderHRBonuses() {
       </div>
     </div>`;
   $('#bon-new').addEventListener('click', () => {
-    const opts = DB.users.map(x=>`<option value="${x.id}">${escapeHTML(x.name)}</option>`).join('');
+    const opts = DB.users.slice().sort(compareByRank).map(x=>`<option value="${x.id}">${escapeHTML(x.name)}</option>`).join('');
     openModal({
       title: 'Conceder bonificación',
       sub: 'Asigna un bono semanal a un empleado.',
@@ -2075,7 +2103,10 @@ function renderAdminEmployees() {
   setTopbar('Gestión de empleados', 'Control completo de trabajadores');
   // reuse HR employees UI but with delete option
   const q = ($('#adm-emp-q')?.value || '').toLowerCase();
-  const list = DB.users.filter(x => !q || [x.name,x.username,x.dni,x.rank,x.role,x.email].join(' ').toLowerCase().includes(q));
+  const list = DB.users
+    .filter(x => !q || [x.name,x.username,x.dni,x.rank,x.role,x.email].join(' ').toLowerCase().includes(q))
+    .slice()
+    .sort(compareByRank);
   $('#content').innerHTML = `
     <div class="panel active">
       ${panelHeader('Gestión de empleados', 'Control completo de trabajadores.', `<button class="btn btn-primary btn-sm" id="adm-new-emp">+ Nuevo empleado</button>`)}
